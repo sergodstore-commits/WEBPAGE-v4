@@ -31,7 +31,9 @@ export function StoreFooter({ settings }: { settings: Settings }) {
         </div>
         <div className={styles.footerColumn}>
           <h2>Explora</h2>
-          <Link href="/">Catálogo</Link>
+          <Link href="/">Inicio</Link>
+          <Link href="/tienda">Tienda</Link>
+          <Link href="/tienda?tipo=preventa">Preventas</Link>
         </div>
         <div className={styles.footerColumn}>
           <h2>Tu compra</h2>

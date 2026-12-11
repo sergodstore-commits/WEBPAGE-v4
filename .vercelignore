@@ -5,6 +5,7 @@ s
 .next
 .next-e2e
 .next-build
+.next-design-dev
 test-results
 playwright-report
 

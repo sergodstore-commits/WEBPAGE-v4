@@ -2,11 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { ArrowUpRight, Menu, ShoppingBag, UserRound, X } from 'lucide-react';
 import type { Settings, User } from '@/lib/types';
 import styles from './BrandShell.module.css';
 
-const sections = [{ href: '/', label: 'Catálogo' }];
+const sections = [
+  { href: '/', label: 'Inicio' },
+  { href: '/tienda', label: 'Tienda' },
+  { href: '/tienda?tipo=preventa', label: 'Preventas' },
+];
 
 export function StoreHeader({
   pathname,
@@ -19,6 +24,8 @@ export function StoreHeader({
   count: number;
   paymentMode?: Settings['payment_mode'];
 }) {
+  const query = useSearchParams(),
+    preorder = pathname === '/tienda' && query.get('tipo') === 'preventa';
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -63,8 +70,12 @@ export function StoreHeader({
 
   const isActive = (href: string) =>
     href === '/'
-      ? pathname === '/' || pathname === '/tienda'
-      : pathname === href || pathname.startsWith(`${href}/`);
+      ? pathname === '/'
+      : href.includes('?')
+        ? preorder
+        : href === '/tienda'
+          ? !preorder && (pathname === '/tienda' || pathname.startsWith('/producto/'))
+          : pathname === href || pathname.startsWith(href + '/');
   const closeMenu = () => {
     setMenuOpen(false);
     toggleRef.current?.focus({ preventScroll: true });

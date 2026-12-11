@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import SiteApp from '@/components/SiteApp';
 import { isStoreRoute } from '@/lib/site-routes';
+import { legacyCatalogTarget } from '@/lib/store-navigation';
 export default async function Page({
   params,
   searchParams,
@@ -11,15 +12,8 @@ export default async function Page({
 }) {
   const pathname = '/' + ((await params).slug || []).join('/');
   if (!isStoreRoute(pathname)) notFound();
-  if (pathname === '/preventas') {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries(await searchParams)) {
-      if (typeof value === 'string') query.set(key, value);
-      else if (Array.isArray(value)) for (const item of value) query.append(key, item);
-    }
-    query.set('tipo', 'preventa');
-    permanentRedirect('/?' + query.toString());
-  }
+  const target = legacyCatalogTarget(pathname, await searchParams);
+  if (target) permanentRedirect(target);
   return (
     <Suspense fallback={<div className="initial-loading">Cargando SERGOD STORE…</div>}>
       <SiteApp />

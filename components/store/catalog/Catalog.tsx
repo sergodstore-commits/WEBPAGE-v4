@@ -87,7 +87,7 @@ function readFilters(query: URLSearchParams, preorder: boolean): Filters {
   return {
     section: readCatalogSection(query.get('grupo')),
     presentation: readCatalogPresentation(query.get('presentacion')),
-    search: query.get('busqueda') || '',
+    search: query.get('busqueda') || query.get('q') || '',
     category: query.get('categoria') || '',
     brand: query.get('marca') || '',
     tag: query.get('caracteristica') || '',
@@ -112,7 +112,6 @@ export function Catalog({ add }: { add: AddToCart }) {
       readFilters(new URLSearchParams(queryString), preorder),
     ),
     [page, setPage] = useState(() => readPage(new URLSearchParams(queryString))),
-    [mobile, setMobile] = useState(false),
     [filtersOpen, setFiltersOpen] = useState(false),
     [quickProduct, setQuickProduct] = useState<Product | null>(null);
   const catalogProducts = useMemo(
@@ -151,13 +150,6 @@ export function Catalog({ add }: { add: AddToCart }) {
     setFilters(readFilters(params, preorder));
     setPage(readPage(params));
   }, [queryString, preorder]);
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 900px)');
-    const sync = () => setMobile(media.matches);
-    sync();
-    media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
-  }, []);
   function updateFilters(update: Partial<Filters>) {
     setFilters((current) => ({ ...current, ...update }));
     setPage(1);
@@ -325,6 +317,66 @@ export function Catalog({ add }: { add: AddToCart }) {
           reservar. La entrega se informa en cada ficha.
         </p>
       )}
+      <div className="store-catalog-toolbar">
+        <label className="store-search">
+          <Search size={18} />
+          <input
+            aria-label="Buscar artículos"
+            placeholder="Buscar por nombre o SKU…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button aria-label="Borrar búsqueda" onClick={() => setSearch('')}>
+              <X size={16} />
+            </button>
+          )}
+        </label>
+        <button
+          type="button"
+          className={styles.filterToggle}
+          aria-label={filtersOpen ? 'Ocultar filtros' : 'Mostrar filtros'}
+          aria-expanded={filtersOpen}
+          aria-controls="catalog-filter-controls"
+          onClick={() => setFiltersOpen((value) => !value)}
+        >
+          <SlidersHorizontal size={18} aria-hidden="true" />
+          {filtersOpen ? 'Ocultar filtros' : 'Más filtros'}
+          {activeFilters.length > 0 && (
+            <span
+              className={styles.filterBadge}
+              aria-label={`${activeFilters.length} filtros activos`}
+            >
+              {activeFilters.length}
+            </span>
+          )}
+          <ChevronDown size={17} aria-hidden="true" />
+        </button>
+        <label className="store-sort">
+          <span>Ordenar</span>
+          <select
+            aria-label="Ordenar artículos"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            {preorder ? (
+              <>
+                <option value="soon">Más cercanos</option>
+                <option value="recent">Más lejanos</option>
+              </>
+            ) : (
+              <>
+                <option value="recent">Más recientes</option>
+                <option value="oldest">Más antiguos</option>
+              </>
+            )}
+            <option value="price-asc">Menor precio</option>
+            <option value="price-desc">Mayor precio</option>
+            <option value="name">Nombre: A–Z</option>
+          </select>
+        </label>
+      </div>
+
       <h2 className={styles.choiceTitle}>Elige tu juego o línea</h2>
       <nav className={styles.categories} aria-label="Juegos y accesorios">
         <button type="button" aria-pressed={!section} onClick={() => chooseSection('')}>
@@ -367,77 +419,17 @@ export function Catalog({ add }: { add: AddToCart }) {
           ))}
         </nav>
       </section>
-      <div className="store-catalog-toolbar">
-        <label className="store-search">
-          <Search size={18} />
-          <input
-            aria-label="Buscar artículos"
-            placeholder="Buscar por nombre o SKU…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {search && (
-            <button aria-label="Borrar búsqueda" onClick={() => setSearch('')}>
-              <X size={16} />
-            </button>
-          )}
-        </label>
-        <label className="store-sort">
-          <span>Ordenar</span>
-          <select
-            aria-label="Ordenar artículos"
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-          >
-            {preorder ? (
-              <>
-                <option value="soon">Lanzamientos: más cercanos</option>
-                <option value="recent">Lanzamientos: más lejanos</option>
-              </>
-            ) : (
-              <>
-                <option value="recent">Lanzamientos: más recientes</option>
-                <option value="oldest">Lanzamientos: más antiguos</option>
-              </>
-            )}
-            <option value="price-asc">Menor precio</option>
-            <option value="price-desc">Mayor precio</option>
-            <option value="name">Nombre: A–Z</option>
-          </select>
-        </label>
-      </div>
-
       <div className={`store-catalog-layout ${styles.layout}`}>
-        <aside className={`store-filters ${styles.filters}`}>
-          {mobile ? (
-            <button
-              type="button"
-              className={styles.filterToggle}
-              aria-label={filtersOpen ? 'Ocultar filtros' : 'Mostrar filtros'}
-              aria-expanded={filtersOpen}
-              aria-controls="catalog-filter-controls"
-              onClick={() => setFiltersOpen((value) => !value)}
-            >
-              <SlidersHorizontal size={18} aria-hidden="true" />
-              {filtersOpen ? 'Ocultar filtros' : 'Mostrar filtros'}
-              {activeFilters.length > 0 && (
-                <span
-                  className={styles.filterBadge}
-                  aria-label={`${activeFilters.length} filtros activos`}
-                >
-                  {activeFilters.length}
-                </span>
-              )}
-              <ChevronDown size={17} aria-hidden="true" />
-            </button>
-          ) : (
-            <h2>Filtrar artículos</h2>
-          )}
-          {(!mobile || filtersOpen) && (
+        <aside className={`store-filters ${styles.filters}`} hidden={!filtersOpen}>
+          {filtersOpen && (
             <div id="catalog-filter-controls" className={styles.filterControls}>
               <label className="store-label">
-                Categoría
-                <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                <span>Categoría</span>
+                <select
+                  aria-label="Categoría"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
                   <option value="">Todas las categorías</option>
                   {category && !categories.includes(category) && (
                     <option value={category}>{category}</option>
@@ -447,10 +439,14 @@ export function Catalog({ add }: { add: AddToCart }) {
                   ))}
                 </select>
               </label>
-              {brands.length > 0 && (
+              {(brands.length > 1 || brand) && (
                 <label className="store-label">
                   Marca
-                  <select value={brand} onChange={(e) => setBrand(e.target.value)}>
+                  <select
+                    aria-label="Marca"
+                    value={brand}
+                    onChange={(e) => setBrand(e.target.value)}
+                  >
                     <option value="">Todas las marcas</option>
                     {brands.map((value) => (
                       <option key={value}>{value}</option>
@@ -458,10 +454,14 @@ export function Catalog({ add }: { add: AddToCart }) {
                   </select>
                 </label>
               )}
-              {tags.length > 0 && (
+              {(tag || ((section || category || brand || search.trim()) && tags.length > 0)) && (
                 <label className="store-label">
                   Características
-                  <select value={tag} onChange={(e) => setTag(e.target.value)}>
+                  <select
+                    aria-label="Características"
+                    value={tag}
+                    onChange={(e) => setTag(e.target.value)}
+                  >
                     <option value="">Todas las características</option>
                     {tags.map((value) => (
                       <option key={value}>{value}</option>

@@ -95,6 +95,7 @@ test('Tienda y Preventas: accesos por juego y marca, búsqueda, regreso, recarga
     const sections = page.getByRole('navigation', { name: 'Juegos y accesorios', exact: true });
     await expect(sections.getByRole('button')).toHaveCount(5);
     await expect(page.locator('.store-product-card')).toHaveCount(6);
+    await page.getByRole('button', { name: 'Mostrar filtros', exact: true }).click();
     const category = page.getByRole('combobox', { name: 'Categoría', exact: true });
     await expect(category.locator('option')).toHaveText([
       'Todas las categorías',
@@ -105,6 +106,7 @@ test('Tienda y Preventas: accesos por juego y marca, búsqueda, regreso, recarga
     await category.selectOption('Accesorios');
     await expect(page.locator('.store-product-card')).toHaveCount(2);
     await page.reload();
+    await page.getByRole('button', { name: 'Mostrar filtros', exact: true }).click();
     await expect(category).toHaveValue('Accesorios');
     await expect(page.locator('.store-product-card')).toHaveCount(2);
     await category.selectOption('');

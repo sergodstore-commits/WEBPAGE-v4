@@ -33,7 +33,9 @@
     ".next-e2e/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts",
     ".next-shop-dev/types/**/*.ts",
-    ".next-shop-dev/dev/types/**/*.ts"
+    ".next-shop-dev/dev/types/**/*.ts",
+    ".next-design-dev/types/**/*.ts",
+    ".next-design-dev/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

@@ -95,6 +95,7 @@ test('Familias: filtros, vista rápida, variantes, stock independiente y edició
       );
       await expect(card.locator('.store-product-price')).not.toContainText('–');
     }
+    await customer.getByRole('button', { name: 'Mostrar filtros', exact: true }).click();
     await customer.getByRole('combobox', { name: 'Marca', exact: true }).selectOption(brand);
     await customer
       .getByRole('combobox', { name: 'Características', exact: true })

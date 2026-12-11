@@ -11,6 +11,8 @@ import type { CartItem, Product, Settings, User } from '@/lib/types';
 import { Empty, availability } from './store/shared';
 import { Cart, Account, OrderDetail } from './store/commerce/Commerce';
 import { Catalog } from './store/catalog/Catalog';
+import HomeHero from './store/home/HomeHero';
+import '@/styles/store-home.css';
 import { ProductDetail } from './store/product/ProductDetail';
 import './store.css';
 import '@/styles/store-foundation.css';
@@ -108,7 +110,9 @@ export default function StoreApp({ pathname: pathnameProp }: { pathname?: string
   }
   const count = cart.reduce((sum, i) => sum + i.quantity, 0);
   let content: ReactNode;
-  if (pathname === '/' || pathname === '/tienda') content = <Catalog add={add} />;
+  const home = pathname === '/';
+  if (home) content = <HomeHero />;
+  else if (pathname === '/tienda') content = <Catalog add={add} />;
   else if (pathname.startsWith('/producto/'))
     content = <ProductDetail slug={pathname.split('/')[2]} add={add} />;
   else if (pathname === '/carrito')
@@ -147,7 +151,7 @@ export default function StoreApp({ pathname: pathnameProp }: { pathname?: string
       </Empty>
     );
   return (
-    <div className="store-app store-interior">
+    <div className={`store-app ${home ? 'store-home' : 'store-interior'}`}>
       <StoreHeader
         pathname={pathname}
         user={user}
@@ -157,7 +161,7 @@ export default function StoreApp({ pathname: pathnameProp }: { pathname?: string
       <main className="store-main" id="contenido" tabIndex={-1}>
         {content}
       </main>
-      <StoreFooter settings={settings} />
+      {!home && <StoreFooter settings={settings} />}
       {toast && (
         <div className="store-toast" role="status">
           <Check size={18} />

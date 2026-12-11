@@ -31,20 +31,20 @@ test('Legacy preorder links preserve search and redirect to the unified catalog'
   const response = await request.get('/preventas?busqueda=Chaos&grupo=yugioh', { maxRedirects: 0 });
   expect(response.status()).toBe(308);
   const target = new URL(response.headers().location, 'http://localhost:3100');
-  expect(target.pathname).toBe('/');
+  expect(target.pathname).toBe('/tienda');
   expect(target.searchParams.get('tipo')).toBe('preventa');
   expect(target.searchParams.get('busqueda')).toBe('Chaos');
   expect(target.searchParams.get('grupo')).toBe('yugioh');
   await page.goto('/preventas?busqueda=Chaos');
   await expect(page).toHaveURL(
     (url) =>
-      url.pathname === '/' &&
+      url.pathname === '/tienda' &&
       url.searchParams.get('tipo') === 'preventa' &&
       url.searchParams.get('busqueda') === 'Chaos',
   );
 });
 
-test('Home shows store and preorder cards; the accessible preorder filter keeps dates and conditions', async ({
+test('Store shows store and preorder cards; the accessible preorder filter keeps dates and conditions', async ({
   page,
 }, info) => {
   const now = Date.now();
@@ -100,7 +100,7 @@ test('Home shows store and preorder cards; the accessible preorder filter keeps 
   });
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/');
+    await page.goto('/tienda');
     await expect(page.getByRole('heading', { name: 'Tienda', exact: true })).toBeVisible();
     await expect(page.locator('.store-product-card')).toHaveCount(2);
     if (width === 375)

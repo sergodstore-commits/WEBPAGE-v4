@@ -169,8 +169,8 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
-test('Portada: catálogo directo, buscador y tarjetas sin banner grande', async ({ page }) => {
-  await page.goto('/');
+test('Tienda: buscador y tarjetas sin banner grande', async ({ page }) => {
+  await page.goto('/tienda');
   await expect(page.getByRole('heading', { name: 'Tienda', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Buscar artículos' })).toBeVisible();
   await expect(page.locator('.store-product-card').first()).toBeVisible();
