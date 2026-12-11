@@ -1,8 +1,8 @@
 # App Android de la agenda de SERGOD
 
-El propietario eligió un APK instalable desde SERGOD, sin publicación en Google Play. Paquete `cl.sergodstore.agenda`, versión 1.0.0, Android 8 o posterior. La descarga se ofrece únicamente en la interfaz privada de la agenda, dentro de «App y recordatorios».
+El propietario eligió un APK instalable desde SERGOD, sin publicación en Google Play. Paquete `cl.sergodstore.agenda`, versión 1.0.1, Android 8 o posterior. La descarga se ofrece únicamente en la interfaz privada de la agenda, dentro de «App y recordatorios».
 
-El APK firmado ocupa 943.875 bytes. El archivo y su versión pública no contienen credenciales: instalarlo no concede acceso. La sesión, el propietario autorizado, las API, las fotos privadas y los datos siguen en la misma web y el mismo Supabase. El ejecutable puede descargarse sin sesión; la agenda exige la cuenta propietaria. No hay una segunda base ni caché privada fuera de línea.
+El APK firmado ocupa 960.259 bytes. El archivo y su versión pública no contienen credenciales: instalarlo no concede acceso. La sesión, el propietario autorizado, las API, las fotos privadas y los datos siguen en la misma web y el mismo Supabase. El ejecutable puede descargarse sin sesión; la agenda exige la cuenta propietaria. No hay una segunda base ni caché privada fuera de línea.
 
 Se implementa con Android Browser Helper 2.8.0 y Trusted Web Activity. Utiliza Chrome actualizado para mostrar la interfaz web a pantalla completa y delegar los avisos al sistema Android. No es una reescritura de la interfaz en vistas nativas. Si falta un navegador compatible o falla la asociación de dominio se verá la interfaz de navegador de respaldo; no se desactiva esa comprobación.
 
@@ -15,3 +15,9 @@ Los recordatorios conservan el sistema Web Push y cron ya activado. La app decla
 No se añadieron servidores, servicios de pago ni imágenes a Supabase. El APK supone menos de 1 MB adicional en el despliegue y en cada descarga; utilizar la agenda mantiene sus consultas habituales.
 
 Referencias: [Android](https://developer.android.com/develop/ui/views/layout/webapps/guide-trusted-web-activities-version2), [Android Browser Helper](https://github.com/GoogleChrome/android-browser-helper), [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap).
+
+## Corrección de arranque 1.0.1
+
+La versión 1.0.0 instalaba pero cerraba al abrir. Se reprodujo en Android 15 con el APK firmado: Android Browser Helper intentaba cambiar el estado de `ManageDataLauncherActivity`, que no se había declarado en el manifiesto. Se registró como actividad interna, se incrementó `versionCode` a 2 y se conservó la firma de distribución.
+
+El flujo de arranque ahora instala el APK anterior y lo actualiza al nuevo antes de abrirlo; conserva el permiso de avisos y recopila logcat, pantalla y estado de la actividad. La prueba no usa la cuenta del propietario. El APK anterior queda solo como archivo de prueba en `android/agenda/fixtures/`, fuera del despliegue de Vercel; su URL pública redirige a la corrección.

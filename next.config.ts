@@ -5,6 +5,7 @@ const privateFiles = [
   './ij/**/*',
   './.env*',
   './tests/**/*',
+  './android/**/*',
   './.git/**/*',
   './.agents/**/*',
   './.codex/**/*',
@@ -21,13 +22,22 @@ const config: NextConfig = {
     '/*': privateFiles,
     '/api/**/*': privateFiles,
   },
-  async headers() {
+  async redirects() {
     return [
       {
         source: '/downloads/sergod-agenda-1.0.0.apk',
+        destination: '/downloads/sergod-agenda-1.0.1.apk',
+        permanent: false,
+      },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        source: '/downloads/sergod-agenda-1.0.1.apk',
         headers: [
           { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
-          { key: 'Content-Disposition', value: 'attachment; filename="sergod-agenda-1.0.0.apk"' },
+          { key: 'Content-Disposition', value: 'attachment; filename="sergod-agenda-1.0.1.apk"' },
           { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
         ],
       },

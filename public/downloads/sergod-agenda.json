@@ -1,11 +1,11 @@
 {
-  "version": "1.0.0",
-  "versionCode": 1,
+  "version": "1.0.1",
+  "versionCode": 2,
   "packageName": "cl.sergodstore.agenda",
-  "path": "/downloads/sergod-agenda-1.0.0.apk",
-  "bytes": 943875,
-  "sha256": "6029c3b1fd76d790d27607333768071de3d6f6ef1ee842708575acf803060d09",
+  "path": "/downloads/sergod-agenda-1.0.1.apk",
+  "bytes": 960259,
+  "sha256": "cbcc203219f1234d4080565ec6410f9b7e359557caa8db88da78d03ef152c2b9",
   "certificateSha256": "E3:49:2D:AD:F2:B8:66:43:8F:15:C4:F9:8A:0D:79:3A:84:2D:4D:6D:51:C6:D2:05:A6:85:26:C7:AC:E8:92:77",
   "minAndroid": "8.0",
-  "sourceCommit": "eee2de266f1025620c4e09533a07c1b95ba1abdf"
+  "sourceCommit": "b95ad0bb7c15708a9e74c6a96976ca728a75601b"
 }

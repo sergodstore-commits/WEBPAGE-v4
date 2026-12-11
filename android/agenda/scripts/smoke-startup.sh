@@ -6,7 +6,21 @@ package="cl.sergodstore.agenda"
 component="$package/com.google.androidbrowserhelper.trusted.LauncherActivity"
 adb shell getprop ro.build.version.release | tee android-startup-evidence/android-version.txt
 adb shell pm list packages | grep -Ei 'chrome|browser|webview' | tee android-startup-evidence/browsers.txt || true
+# Exercise the actual signed update, preserving Android notification permission.
+baseline="android/agenda/fixtures/sergod-agenda-1.0.0.apk"
+if [[ -f "$baseline" ]]; then
+  adb install -r "$baseline"
+  adb shell pm grant "$package" android.permission.POST_NOTIFICATIONS
+fi
 adb install -r "$apk"
+adb shell dumpsys package "$package" > android-startup-evidence/package-after-update.txt
+if [[ -f "$baseline" ]]; then
+  grep -F 'android.permission.POST_NOTIFICATIONS: granted=true' android-startup-evidence/package-after-update.txt
+fi
+# Skip Chrome's first-run wizard only in this disposable emulator. TLS and domain
+# verification stay enabled, and no owner account or session is provided.
+adb shell am set-debug-app --persistent com.android.chrome
+adb shell 'echo "_ --no-first-run --no-default-browser-check --disable-fre" > /data/local/tmp/chrome-command-line'
 adb logcat -c
 adb shell am force-stop "$package"
 adb shell am start -W -n "$component" | tee android-startup-evidence/launch.txt

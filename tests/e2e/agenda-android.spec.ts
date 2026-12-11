@@ -5,6 +5,9 @@ import release from '../../public/downloads/sergod-agenda.json';
 test('Android: APK descargable, integridad, asociación de firma y agenda privada', async ({
   request,
 }) => {
+  const legacy = await request.get('/downloads/sergod-agenda-1.0.0.apk', { maxRedirects: 0 });
+  expect(legacy.status()).toBe(307);
+  expect(legacy.headers().location).toBe(release.path);
   const response = await request.get(release.path);
   expect(response.status()).toBe(200);
   expect(response.headers()['content-type']).toContain('application/vnd.android.package-archive');
