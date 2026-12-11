@@ -14,3 +14,7 @@ El punto 4 (banner ilustrado de tienda) se excluyó por indicación del propieta
 La instalación y recepción efectiva de recordatorios de la agenda requieren la comprobación del propietario en su Android. La app conserva la misma cuenta del sitio y el mismo Supabase/Vercel. No se considera verificada la entrega física por el solo hecho de que las pruebas de navegador pasen.
 
 No cambian los datos, precios, stock, fechas, pedidos, Flow, credenciales, permisos ni el menú del POS. Las pruebas usan datos locales y no ejecutan cobros reales.
+
+## Verificación local
+
+TypeScript, compilación de producción y trazado aprobados. Pasaron 132 pruebas del servidor y los 44 recorridos de navegador, incluyendo la portada sin scroll desde 320 × 568 px, filtros desplegables, fechas y variantes de preventa, compra, POS y privacidad/sincronización de la agenda. Se inspeccionaron las capturas de escritorio y celular.
