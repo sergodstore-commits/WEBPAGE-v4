@@ -259,3 +259,25 @@ test('Historial privado: PostgreSQL, renovación, concurrencia y permisos', asyn
     },
   );
 });
+
+test('Historial: una rutina futura no se puede anticipar como completada', () => {
+  const data = applyAgendaCommand(initialAgenda(), {
+    type: 'task.save',
+    value: { title: 'Rutina', due_on: '2026-12-12', repeat_days: [1, 2, 3, 4, 5, 6, 7] },
+  }).data;
+  assert.throws(() =>
+    applyAgendaCommand(
+      data,
+      { type: 'task.done', id: data.tasks[0].id, done: true },
+      '2026-12-11T15:00:00Z',
+    ),
+  );
+  assert.equal(
+    applyAgendaCommand(
+      data,
+      { type: 'task.done', id: data.tasks[0].id, done: true },
+      '2026-12-12T15:00:00Z',
+    ).data.tasks[0].done,
+    true,
+  );
+});

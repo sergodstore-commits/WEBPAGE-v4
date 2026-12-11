@@ -179,6 +179,11 @@ export function applyAgendaCommand(
     case 'task.done': {
       const task = find(data.tasks, command.id);
       if (task.done === command.done) break;
+      if (command.done && task.repeat_days?.length && task.due_on && task.due_on > agendaToday(now))
+        fail(
+          400,
+          'Esta rutina corresponde a una fecha futura. Puedes marcarla cuando llegue ese día.',
+        );
       if (command.done && task.metric && command.minutes === undefined)
         fail(400, 'Registra el tiempo real antes de completar esta tarea.');
       task.done = command.done;

@@ -170,7 +170,10 @@ test('Agenda: tachar hábitos, registrar actividad y sueño, informe privado y d
   await page.locator('summary').filter({ hasText: 'Completadas (' }).click();
   const heading = page.getByRole('heading', { name: exercise, exact: true });
   await expect(heading).toHaveClass(/done/);
-  await page.getByRole('checkbox', { name: 'Completar ' + exercise, exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: 'Completar ' + exercise, exact: true }).click();
+  await expect(
+    page.getByRole('checkbox', { name: 'Completar ' + exercise, exact: true }),
+  ).not.toBeChecked();
   const report = await (
     await page.request.get('/api/admin/agenda/report?month=' + agendaToday().slice(0, 7))
   ).json();

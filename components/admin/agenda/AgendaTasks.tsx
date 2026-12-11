@@ -81,7 +81,9 @@ export function AgendaTasks({
           type="checkbox"
           checked={t.done}
           aria-label={`Completar ${t.title}`}
-          disabled={busy}
+          disabled={
+            busy || Boolean(!t.done && t.repeat_days?.length && t.due_on && t.due_on > today)
+          }
           onChange={(e) => {
             if (e.target.checked && t.metric) {
               finishRevision.current = data.revision;
