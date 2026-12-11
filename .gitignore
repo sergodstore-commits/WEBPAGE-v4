@@ -15,3 +15,10 @@ test-results/
 /s/
 
 .next-design-dev/
+
+/android/agenda/.gradle/
+/android/agenda/**/build/
+/android/agenda/local.properties
+*.jks
+*.keystore
+*.p12

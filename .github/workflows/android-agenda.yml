@@ -1,0 +1,39 @@
+name: Compilar APK de agenda
+on:
+  push:
+    paths:
+      - 'android/agenda/**'
+      - '.github/workflows/android-agenda.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Compilar y revisar Android
+        run: gradle -p android/agenda --no-daemon :app:lintRelease :app:assembleRelease
+      - name: Preparar APK sin firma y herramienta de firma
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android-output
+          cp android/agenda/app/build/outputs/apk/release/app-release-unsigned.apk android-output/agenda-unsigned.apk
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$build_tools/zipalign" -c -P 16 4 android-output/agenda-unsigned.apk
+          cp "$build_tools/lib/apksigner.jar" android-output/apksigner.jar
+          "$build_tools/aapt" dump badging android-output/agenda-unsigned.apk > android-output/apk-info.txt
+          sha256sum android-output/agenda-unsigned.apk > android-output/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agenda-android-unsigned
+          path: android-output/
+          retention-days: 7
