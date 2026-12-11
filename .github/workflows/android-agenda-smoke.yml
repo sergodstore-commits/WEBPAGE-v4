@@ -1,0 +1,41 @@
+name: Probar arranque Android
+on:
+  push:
+    paths:
+      - 'android/agenda/scripts/**'
+      - 'public/downloads/*.apk'
+      - 'public/downloads/sergod-agenda.json'
+      - '.github/workflows/android-agenda-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-startup-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Habilitar aceleración del emulador aislado
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: bash android/agenda/scripts/smoke-startup.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-startup-evidence
+          path: android-startup-evidence/
+          retention-days: 7
