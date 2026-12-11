@@ -31,6 +31,7 @@ jobs:
           "$build_tools/zipalign" -c -P 16 4 android-output/agenda-unsigned.apk
           cp "$build_tools/lib/apksigner.jar" android-output/apksigner.jar
           "$build_tools/aapt" dump badging android-output/agenda-unsigned.apk > android-output/apk-info.txt
+          cp android/agenda/app/build/outputs/mapping/release/mapping.txt android-output/r8-mapping.txt
           sha256sum android-output/agenda-unsigned.apk > android-output/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
