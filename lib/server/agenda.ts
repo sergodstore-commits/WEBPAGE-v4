@@ -3,6 +3,8 @@ import { getDb, type Db } from './db';
 import { requireUser } from './auth';
 import { fail, hash, uuid } from './core';
 import { applyAgendaCommand, initialAgenda } from './agenda-engine';
+import { appendAgendaNote } from './agenda-notes';
+import { syncAgendaReminders as syncReminders } from './agenda-reminders';
 import { agendaToday, renewAgendaTasks, type AgendaData, type AgendaView } from '../agenda';
 import type { User } from '../types';
 import {
@@ -111,37 +113,6 @@ export async function agendaMonthlyReport(user: User, month: string) {
     return readAgendaMonthlyReport(tx, user.id, month, today, now);
   });
 }
-async function syncReminders(tx: Db, owner: string, before: AgendaData, after: AgendaData) {
-  for (const kind of ['task', 'event'] as const) {
-    const old =
-      kind === 'task'
-        ? before.tasks.map((t) => ({ id: t.id, at: t.done ? null : t.remind_at }))
-        : before.events.map((e) => ({
-            id: e.id,
-            at: e.status === 'cancelled' ? null : e.remind_at,
-          }));
-    const next =
-      kind === 'task'
-        ? after.tasks.map((t) => ({ id: t.id, at: t.done ? null : t.remind_at }))
-        : after.events.map((e) => ({
-            id: e.id,
-            at: e.status === 'cancelled' ? null : e.remind_at,
-          }));
-    for (const item of old)
-      if (item.at && !next.some((n) => n.id === item.id && n.at))
-        await tx.query(
-          "UPDATE agenda_reminders SET status='cancelled',lease_until=NULL WHERE owner_id=$1 AND target_kind=$2 AND target_id=$3",
-          [owner, kind, item.id],
-        );
-    for (const item of next)
-      if (item.at && old.find((o) => o.id === item.id)?.at !== item.at)
-        await tx.query(
-          `INSERT INTO agenda_reminders(id,owner_id,target_kind,target_id,remind_at) VALUES($1,$2,$3,$4,$5)
-   ON CONFLICT(owner_id,target_kind,target_id) DO UPDATE SET remind_at=excluded.remind_at,status='pending',lease_until=NULL,delivered_to='[]'::jsonb`,
-          [uuid(), owner, kind, item.id, item.at],
-        );
-  }
-}
 const mutation = z
   .object({ key: z.uuid(), revision: z.number().int().min(1), command: z.unknown() })
   .strict();
@@ -182,6 +153,14 @@ export async function mutateAgenda(user: User, input: unknown) {
     }
     await syncReminders(tx, user.id, current.data, result.data);
     await recordAgendaTaskChanges(tx, user.id, current.data, result.data, agendaToday());
+    if (result.note)
+      await appendAgendaNote(
+        tx,
+        user.id,
+        result.data.tasks.find((t) => t.id === result.note!.task_id)!,
+        result.note.day,
+        result.note.text,
+      );
     await tx.query(
       'UPDATE agenda_state SET data=$2::jsonb,revision=revision+1,updated_at=now() WHERE owner_id=$1',
       [user.id, JSON.stringify(result.data)],

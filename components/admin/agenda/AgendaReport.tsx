@@ -26,37 +26,7 @@ export function AgendaReport({ revision }: { revision: number }) {
     return () => controller.abort();
   }, [month, revision, version]);
   function download() {
-    if (!report) return;
-    const lines = [
-      `Mi agenda SERGOD · Informe ${report.month}`,
-      `Registro desde: ${report.tracking_since}`,
-      `Generado: ${agendaLocal(report.generated_at)} (Santiago)`,
-      `Tareas marcadas: ${report.completed}/${report.total} (${percent(report.completion_rate)})`,
-      `Sin marca al cierre del mes: ${report.unrecorded}`,
-      `Actividad: ${report.exercise_minutes} minutos en ${report.exercise_days} días`,
-      `Sueño medio registrado: ${report.sleep_hours_average ?? 'Sin datos'} h (${report.sleep_records} {report.sleep_records === 1 ? 'registro' : 'registros'})`,
-      '',
-      ...report.categories.map(
-        (area) => `${agendaCategories[area.category].label}: ${area.completed}/${area.total}`,
-      ),
-      '',
-      ...report.records.map(
-        (row) =>
-          `${row.scheduled_on} · ${row.title} · ${row.status === 'done' ? 'Completada' : row.status === 'cancelled' ? 'Retirada' : 'Sin marcar'}${row.completed_at ? ' · ' + agendaLocal(row.completed_at) : ''}${row.minutes !== null ? ' · ' + row.minutes + ' min' : ''}`,
-      ),
-      '',
-      report.truncated
-        ? 'El detalle descargado muestra los últimos 2000 registros. Los totales incluyen todos los registros del informe.'
-        : 'Los porcentajes reflejan únicamente lo registrado en la agenda.',
-    ];
-    const url = URL.createObjectURL(
-      new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }),
-    );
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `agenda-sergod-${report.month}.txt`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    window.location.assign('/api/admin/agenda/notes/export?month=' + month + '&report=1');
   }
   return (
     <section className={s.section}>
@@ -67,6 +37,13 @@ export function AgendaReport({ revision }: { revision: number }) {
         </button>
       </div>
       <div className={s.reportToolbar}>
+        <a
+          className="admin-button secondary"
+          href="/api/admin/agenda/notes/export?month=all"
+          download
+        >
+          <Download size={16} /> Descargar todas mis notas
+        </a>
         <label>
           Mes del informe{' '}
           <input
@@ -87,6 +64,10 @@ export function AgendaReport({ revision }: { revision: number }) {
           <RefreshCw size={17} />
         </button>
       </div>
+      <p className={s.fieldHint}>
+        El informe descargado incluye las notas de ese mes. Para preparar un análisis conmigo,
+        comparte el archivo aquí cuando lo necesites.
+      </p>
       {error ? (
         <p role="alert">{error}</p>
       ) : !report ? (

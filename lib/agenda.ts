@@ -11,6 +11,8 @@ export type AgendaTask = {
   due_on: string | null;
   done: boolean;
   remind_at: string | null;
+  start_time?: string;
+  notify_before?: number | null;
   notes?: string;
   repeat_days?: number[];
   category?: AgendaCategory;

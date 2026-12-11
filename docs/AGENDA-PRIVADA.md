@@ -54,7 +54,7 @@ El manifiesto y service worker tienen alcance `/admin/agenda`. Los datos privado
 
 Los avisos push son opcionales, no usan una API de pago y requieren permiso en cada dispositivo (máximo cinco). Las claves se pueden guardar cifradas en Vault del mismo Supabase; las variables privadas de Vercel siguen admitidas como alternativa. El servidor solo entrega la clave pública al navegador. Su entrega depende del navegador, conexión y sistema operativo; no se promete una alarma exacta. La pantalla bloqueada solo muestra un aviso genérico, sin clientes ni importes. En iPhone se requiere añadir la web a inicio y un sistema compatible.
 
-Se reutiliza `/api/jobs/reconcile`, que ya realiza el mantenimiento comercial. Cada ejecución procesa un recordatorio con un presupuesto de seis segundos, con reintentos y control de destinatarios entregados. Un fallo de avisos no interrumpe conciliación de pagos, reservas, preventas o sesiones. La vista local no ejecuta un programador remoto.
+Se reutiliza `/api/jobs/reconcile`, que ya realiza el mantenimiento comercial. Cada ejecución procesa hasta cinco recordatorios con un presupuesto de seis segundos, con reintentos y control de destinatarios entregados. Un fallo de avisos no interrumpe conciliación de pagos, reservas, preventas o sesiones. La vista local no ejecuta un programador remoto.
 
 ## Activación posterior en producción
 
@@ -105,3 +105,14 @@ Storage devuelve `HTTP 400` con `NoSuchBucket` y `statusCode: 404` cuando falta 
 Publicada el 10 de diciembre de 2026 en el Vercel existente (`sergod-store/sergod-store-v4`). La versión funcional `e1cdac6cf9a56a2cf53bbeac66d7cc8c80576a54` aprobó en GitHub **130 pruebas de servidor y 41 de navegador**, además de tipos, compilación y trazado. Producción conserva exactamente los 83 productos públicos comprobados (ID, nombre, precio, tipo e imágenes) y sus ajustes públicos, incluido el modo de pagos `production`.
 
 La página privada redirige al acceso existente; API y fotos exigen sesión. Manifiesto, service worker sin caché privada, redirección de preventas y 404 de las secciones retiradas están comprobados en el dominio real. Para recibir avisos, el propietario debe activar el permiso desde «App y recordatorios» en cada dispositivo. La entrega en un dispositivo físico se comprueba después de ese permiso; no se enviaron avisos externos de prueba. Evidencia privada: `.data/agenda-production/live-verification.json`.
+
+
+## Bitácora y avisos de rutinas (11 de diciembre de 2026)
+
+La migración 023 añade notas privadas al registro de cada tarea y fecha. «Instrucciones» sigue siendo la pauta permanente; el botón de notas añade entradas personales con fecha y hora de Santiago. Cada envío acepta hasta 2.000 caracteres y cada realización conserva hasta 12.000, sin reemplazar entradas anteriores. Los reintentos con el mismo identificador no duplican notas. Renovar, desmarcar, renombrar o retirar la tarea no borra la bitácora.
+
+«Informe» permite descargar el mes con sus notas o descargar todas las notas en TXT para compartirlas voluntariamente en este chat y pedir un análisis. La exportación usa lotes con cursor y filtros por fecha; no incluye las notas completas en cada consulta de estado ni carga todo el historial en memoria. API, informes y descargas son exclusivos del propietario y usan no-store. No se envían notas a una IA ni se crean archivos públicos.
+
+Las tareas admiten hora de inicio y aviso de 0, 5, 10, 15, 30 o 60 minutos; sin hora pueden guardarse sin aviso. Las rutinas avanzan su próximo aviso desde el cron existente, aunque la app esté cerrada. Se cancelan avisos retirados y vencidos, se conservan los destinatarios ya entregados y las notas no reactivan avisos enviados. El cálculo usa America/Santiago y contempla el cambio de horario y avisos que cruzan medianoche. No requiere otro programador ni otro APK.
+
+En «App y recordatorios» hay una prueba para el dispositivo inscrito. El envío aceptado por el proveedor no certifica recepción física: el propietario debe conceder el permiso y comprobarlo en su Redmi Note 13. Los avisos siguen siendo genéricos en la pantalla bloqueada. Los horarios propuestos son editables y los trayectos no se han cronometrado.

@@ -92,6 +92,26 @@ export function AgendaPwa() {
       setBusy(false);
     }
   }
+  async function testNotification() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const registration = await navigator.serviceWorker.getRegistration('/admin/agenda');
+      const sub = await registration?.pushManager.getSubscription();
+      if (!sub) throw Error('Activa primero los avisos en este dispositivo.');
+      await api('/admin/agenda/notifications/test', {
+        method: 'POST',
+        body: JSON.stringify({ endpoint: sub.endpoint }),
+      });
+      setMessage(
+        'Prueba enviada al servicio de avisos. Comprueba si aparece en tu celular; si no llega, revisa los permisos de notificaciones de la app y Chrome.',
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'No se pudo enviar la prueba.');
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <details className={styles.appOptions}>
       <summary>App y recordatorios</summary>
@@ -162,6 +182,16 @@ export function AgendaPwa() {
               ? 'Los recordatorios están preparados; falta activar sus claves en el servidor.'
               : 'Este navegador no admite avisos push. Puedes consultar tus tareas dentro de la agenda.'}
           </p>
+        )}
+        {subscribed && (
+          <button
+            type="button"
+            className="admin-button secondary"
+            disabled={busy}
+            onClick={testNotification}
+          >
+            <Bell size={16} /> Probar avisos en este dispositivo
+          </button>
         )}
         <small>
           Los avisos no muestran nombres de clientes ni importes en la pantalla bloqueada.

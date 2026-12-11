@@ -19,7 +19,9 @@ import {
   agendaPushStatus,
   subscribeAgendaPush,
   unsubscribeAgendaPush,
+  testAgendaPush,
 } from '@/lib/server/agenda-notifications';
+import { agendaTaskNotes, agendaNotesExport } from '@/lib/server/agenda-notes';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -43,6 +45,30 @@ async function handle(request: Request, context: { params: Promise<{ action: str
       await rateLimit('agenda:' + user.id, 90, 1);
     }
     if (route === 'state' && request.method === 'GET') return json(await agendaState(user));
+    if (route === 'task-notes' && request.method === 'GET')
+      return json(
+        await agendaTaskNotes(user, new URL(request.url).searchParams.get('task_id') || ''),
+      );
+    if (route === 'notes/export' && request.method === 'GET') {
+      const params = new URL(request.url).searchParams,
+        month = params.get('month') || 'all';
+      const stream = await agendaNotesExport(user, month, params.get('report') === '1');
+      return new Response(stream, {
+        headers: {
+          ...privateHeaders,
+          'Content-Type': 'text/plain;charset=utf-8',
+          'Content-Disposition': `attachment; filename="agenda-sergod-${month}.txt"`,
+        },
+      });
+    }
+    if (route === 'notifications/test' && request.method === 'POST') {
+      await rateLimit('agenda-push-test:' + user.id, 3, 1);
+      const input = z
+        .object({ endpoint: z.string().max(3000) })
+        .strict()
+        .parse(await body(request));
+      return json(await testAgendaPush(user, input.endpoint));
+    }
     if (route === 'report' && request.method === 'GET')
       return json(
         await agendaMonthlyReport(user, new URL(request.url).searchParams.get('month') || ''),

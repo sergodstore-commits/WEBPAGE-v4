@@ -744,6 +744,8 @@
   }
   .rowActions {
     margin-left: auto;
+    width: 100%;
+    justify-content: flex-end;
   }
   .calendarDay {
     min-height: 66px;

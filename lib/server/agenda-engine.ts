@@ -21,6 +21,21 @@ const task = z
     title: z.string().trim().min(1).max(180),
     due_on: day.nullable().default(null),
     remind_at: reminder,
+    start_time: z
+      .string()
+      .regex(/^$|^(?:[01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
+    notify_before: z
+      .union([
+        z.literal(0),
+        z.literal(5),
+        z.literal(10),
+        z.literal(15),
+        z.literal(30),
+        z.literal(60),
+      ])
+      .nullable()
+      .optional(),
     notes: z.string().max(3000).optional(),
     category: z.enum(['pool', 'cabin', 'store', 'personal']).optional(),
     metric: z.enum(['exercise', 'sleep']).nullable().optional(),
@@ -77,10 +92,19 @@ export const agendaCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('task.save'), value: task }).strict(),
   z
     .object({
+      type: z.literal('task.note'),
+      id: z.uuid(),
+      day,
+      text: z.string().trim().min(1).max(2000),
+    })
+    .strict(),
+  z
+    .object({
       type: z.literal('task.done'),
       id: z.uuid(),
       done: z.boolean(),
       minutes: z.number().int().min(0).max(1440).optional(),
+      note: z.string().trim().max(2000).optional(),
     })
     .strict(),
   z.object({ type: z.literal('task.tomorrow'), id: z.uuid() }).strict(),
@@ -147,6 +171,7 @@ export function applyAgendaCommand(
   const command = agendaCommandSchema.parse(raw),
     data = structuredClone(input);
   let money: null | { kind: string; amount: number; note: string } = null;
+  let note: null | { task_id: string; day: string; text: string } = null;
   switch (command.type) {
     case 'task.save': {
       const old = command.value.id ? find(data.tasks, command.value.id) : null;
@@ -158,10 +183,21 @@ export function applyAgendaCommand(
       const due = days.length
         ? nextAgendaTaskDay(command.value.due_on!, days)
         : command.value.due_on;
+      const start = command.value.start_time ?? old?.start_time ?? '';
+      const lead =
+        command.value.notify_before !== undefined
+          ? command.value.notify_before
+          : (old?.notify_before ?? null);
+      if (lead !== null && (!due || !start))
+        fail(400, 'Para recibir un aviso indica fecha y hora de inicio.');
+      if (lead !== null && command.value.remind_at)
+        fail(400, 'Usa el aviso de inicio o el recordatorio único, no ambos.');
       replace(
         data.tasks,
         {
           ...command.value,
+          start_time: start,
+          notify_before: lead,
           notes: command.value.notes ?? old?.notes ?? '',
           category: command.value.category ?? old?.category ?? 'personal',
           metric: command.value.metric !== undefined ? command.value.metric : (old?.metric ?? null),
@@ -174,6 +210,15 @@ export function applyAgendaCommand(
         },
         old?.id,
       );
+      break;
+    }
+    case 'task.note': {
+      const task = find(data.tasks, command.id);
+      const occurrence =
+        task.due_on || (task.completed_at ? agendaToday(task.completed_at) : agendaToday(now));
+      if (command.day !== occurrence)
+        fail(409, 'La tarea cambió de fecha. Abre sus notas otra vez.');
+      note = { task_id: task.id, day: command.day, text: command.text };
       break;
     }
     case 'task.done': {
@@ -189,6 +234,8 @@ export function applyAgendaCommand(
       task.done = command.done;
       task.completed_at = command.done ? now : null;
       task.minutes = command.done && task.metric ? command.minutes! : null;
+      if (command.done && command.note)
+        note = { task_id: task.id, day: task.due_on || agendaToday(now), text: command.note };
       break;
     }
     case 'task.tomorrow': {
@@ -353,5 +400,5 @@ export function applyAgendaCommand(
   for (const p of data.payments)
     if (p.allocated < 0 || p.allocated > p.amount || (p.paid_at && p.allocated !== 0))
       fail(409, 'El reparto de fondos no es válido.');
-  return { data, money };
+  return { data, money, note };
 }

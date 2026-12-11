@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState } from 'react';
-import { ArrowRight, Check, Clock, Edit3, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, Clock, Edit3, Plus, Trash2, NotebookPen } from 'lucide-react';
+import { AgendaTaskNotes } from './AgendaTaskNotes';
 import {
   agendaAddDays,
   agendaCategories,
@@ -36,9 +37,11 @@ export function AgendaTasks({
 }) {
   const [edit, setEditValue] = useState<AgendaTask | true | null>(null),
     [repeatMode, setRepeatMode] = useState('none'),
+    [notifyLead, setNotifyLead] = useState('off'),
     [repeatDays, setRepeatDays] = useState<number[]>([]),
     [area, setArea] = useState('all'),
     [finish, setFinish] = useState<AgendaTask | null>(null),
+    [noteTask, setNoteTask] = useState<AgendaTask | null>(null),
     today = agendaToday(),
     until = agendaAddDays(today, 6);
   const editRevision = useRef(data.revision);
@@ -48,6 +51,9 @@ export function AgendaTasks({
       editRevision.current = data.revision;
       const days = next !== true ? next.repeat_days || [] : [];
       setRepeatDays(days);
+      setNotifyLead(
+        next !== true && next.notify_before != null ? String(next.notify_before) : 'off',
+      );
       setRepeatMode(days.length === 7 ? 'daily' : days.length ? 'selected' : 'none');
     }
     setEditValue(next);
@@ -57,6 +63,7 @@ export function AgendaTasks({
     .sort(
       (a, b) =>
         (a.due_on || '9999').localeCompare(b.due_on || '9999') ||
+        (a.start_time || '99:99').localeCompare(b.start_time || '99:99') ||
         a.title.localeCompare(b.title, 'es'),
     );
   const complete = data.tasks.filter(
@@ -96,6 +103,10 @@ export function AgendaTasks({
           <p className={t.due_on && t.due_on < today && !t.done ? s.urgent : ''}>
             {t.due_on ? agendaDayLabel(t.due_on, { day: 'numeric', month: 'long' }) : 'Sin fecha'}
             {t.remind_at ? ' · Con recordatorio' : ''}
+            {t.start_time ? ` · ${t.start_time}` : ''}
+            {t.notify_before != null
+              ? ` · Aviso ${t.notify_before === 0 ? 'al comenzar' : t.notify_before + ' min antes'}`
+              : ''}
             {t.repeat_days?.length ? ` · ${agendaTaskRepeatLabel(t.repeat_days)}` : ''}
             {` · ${agendaCategories[t.category || 'personal'].label}`}
           </p>
@@ -114,6 +125,15 @@ export function AgendaTasks({
           )}
         </div>
         <div className={s.rowActions}>
+          <button
+            className={s.iconButton}
+            disabled={busy}
+            aria-label={`Notas de ${t.title}`}
+            title="Añadir o ver notas"
+            onClick={() => setNoteTask(t)}
+          >
+            <NotebookPen size={17} />
+          </button>
           {!t.done && (
             <button
               className={s.iconButton}
@@ -267,6 +287,9 @@ export function AgendaTasks({
                     title: text(f, 'title'),
                     due_on: text(f, 'due_on') || null,
                     remind_at: reminder(f),
+                    start_time: text(f, 'start_time'),
+                    notify_before:
+                      text(f, 'notify_before') === 'off' ? null : Number(text(f, 'notify_before')),
                     notes: text(f, 'notes'),
                     category: text(f, 'category'),
                     metric: text(f, 'metric') || null,
@@ -345,15 +368,38 @@ export function AgendaTasks({
             <Field label="Instrucciones (opcional)">
               <textarea name="notes" maxLength={3000} defaultValue={value?.notes || ''} />
             </Field>
-            {repeatMode === 'none' ? (
-              <ReminderField value={value?.remind_at} />
-            ) : (
-              <p className={s.fieldHint}>
-                Se renueva en su próximo día programado, aunque no la hayas completado. Mantiene una
-                sola tarea, sin acumular pendientes de días anteriores. Esta repetición no envía
-                avisos automáticos.
-              </p>
-            )}
+            <div className={s.fields}>
+              <Field label="Hora de inicio (Santiago)">
+                <input
+                  type="time"
+                  name="start_time"
+                  defaultValue={value?.start_time || ''}
+                  onChange={(e) => {
+                    if (!e.target.value) setNotifyLead('off');
+                    else if (notifyLead === 'off') setNotifyLead('10');
+                  }}
+                />
+              </Field>
+              <Field label="Aviso antes de comenzar">
+                <select
+                  name="notify_before"
+                  value={notifyLead}
+                  onChange={(e) => setNotifyLead(e.target.value)}
+                >
+                  <option value="off">Sin aviso de inicio</option>
+                  {[0, 5, 10, 15, 30, 60].map((n) => (
+                    <option key={n} value={n}>
+                      {n === 0 ? 'Al comenzar' : n + ' minutos antes'}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            {value?.remind_at && repeatMode === 'none' && <ReminderField value={value.remind_at} />}
+            <p className={s.fieldHint}>
+              Los avisos de inicio se repiten en los días elegidos. Actívalos en «App y
+              recordatorios» en cada dispositivo. Las notas de cada día se conservan en el informe.
+            </p>
           </AgendaForm>
         </Modal>
       )}
@@ -373,6 +419,7 @@ export function AgendaTasks({
                   type: 'task.done',
                   id: finish.id,
                   done: true,
+                  note: text(form, 'entry'),
                   minutes:
                     finish.metric === 'sleep'
                       ? Math.round(Number(form.get('duration')) * 60)
@@ -399,12 +446,18 @@ export function AgendaTasks({
                 step={finish.metric === 'sleep' ? 0.25 : 1}
               />
             </Field>
+            <Field label="Nota de esta realización (opcional)">
+              <textarea name="entry" maxLength={2000} rows={3} />
+            </Field>
             <p className={s.fieldHint}>
               Registra el tiempo real. Puedes indicar 0; el informe conservará ese dato. Desmarcar
               la tarea corrige el registro.
             </p>
           </AgendaForm>
         </Modal>
+      )}
+      {noteTask && (
+        <AgendaTaskNotes task={noteTask} send={send} busy={busy} close={() => setNoteTask(null)} />
       )}
     </>
   );
