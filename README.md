@@ -2,7 +2,7 @@
 
 Tienda de cartas coleccionables y accesorios de Copiapó, Chile. La portada abre el catálogo. Las preventas se integran mediante un filtro de tipo de compra, conservando sus fechas y condiciones. Se mantienen las fichas, variantes, carrito, cuentas, pedidos, entregas, inventario y POS interno con alimentos y bebidas.
 
-La fase 1 de simplificación está preparada para revisión local y **no está desplegada**. Comunidad, Noticias, Torneos y sus importadores se retiraron del código activo. La fase 2 incorpora una agenda privada del propietario con tareas, calendario, mensajes/fotos y pagos; su infraestructura ya está activada en el Supabase existente y la publicación del código web está preparada. Ver [configuración y alcance de la agenda](docs/AGENDA-PRIVADA.md).
+La tienda simplificada y la agenda privada están **publicadas en sergodstore.cl**. Comunidad, Noticias, Torneos y sus importadores se retiraron del código activo. La fase 2 incorpora una agenda privada del propietario con tareas, calendario, mensajes/fotos y pagos; utiliza la misma cuenta de la tienda y el Supabase existente. Ver [configuración y alcance de la agenda](docs/AGENDA-PRIVADA.md).
 
 ## Desarrollo
 
@@ -16,7 +16,7 @@ npm run dev
 
 La aplicación utiliza Next.js, React, TypeScript y PostgreSQL. Sin `DATABASE_URL` usa PGlite y archivos locales en `.data`. La autenticación es propia con sesiones PostgreSQL; no utiliza Supabase Auth. El acceso inicial local se guarda en `.data/initial-access.txt`; nunca debe publicarse.
 
-En producción se conservan PostgreSQL/Supabase Storage, correo SMTP y Flow. `/api/jobs/reconcile` mantiene el mantenimiento comercial de pagos, reservas, preventas y sesiones. No se realizó ningún cambio remoto durante esta fase.
+En producción se conservan PostgreSQL/Supabase Storage, correo SMTP y Flow. `/api/jobs/reconcile` mantiene el mantenimiento comercial de pagos, reservas, preventas y sesiones. La agenda añade sus tablas y fotos privadas en el mismo Supabase; los avisos usan claves cifradas en Vault.
 
 ## Verificaciones
 

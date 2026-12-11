@@ -1,6 +1,6 @@
 # Agenda privada — fase 2
 
-Agenda implementada y verificada en el repositorio de SERGOD STORE. Con autorización del propietario, su infraestructura ya está activada en el Supabase existente. La publicación del código web está en preparación.
+Agenda implementada y verificada en el repositorio de SERGOD STORE. Con autorización del propietario, su infraestructura ya está activada en el Supabase existente. El código web ya está publicado en el Vercel existente.
 
 ## Acceso
 
@@ -76,7 +76,7 @@ La rama continúa en `codex/simplify-store-phase1`, basada en `aed97ceda4fd3211b
 
 El 10 de diciembre se comprobó por consultas de solo lectura que el sitio publicado usa Vercel, conserva 83 productos públicos y tiene una cuenta propietaria administrativa y verificada en `sergod_store`. Las migraciones 001–020 ya están aplicadas; la única nueva es la 021. Vault está disponible y la conciliación comercial sigue activa cada minuto. El sitio está en modo de pagos `production`; no se debe sustituir su configuración por archivos locales antiguos que indican sandbox.
 
-La integración con Vault pasó sus seis comprobaciones específicas y la suite completa final aprobó **128 pruebas de servidor**. La compilación y el trazado final están aprobados. La activación remota permanece pendiente de autorización explícita; las verificaciones no modificaron la base ni el sitio publicado.
+La integración con Vault pasó sus seis comprobaciones específicas y la suite completa final aprobó **128 pruebas de servidor**. La compilación y el trazado final están aprobados. Este registro corresponde a la comprobación previa a la activación expresamente autorizada, detallada abajo.
 
 
 ### Activación autorizada en Supabase
@@ -86,3 +86,10 @@ Tras la confirmación expresa del propietario se aplicó la migración 021 en `s
 Se verificó un ciclo real de subida, lectura privada y eliminación de una imagen de prueba. La URL pública no permitió verla y el objeto y su registro de prueba se eliminaron. No se ejecutaron cobros ni se enviaron avisos a dispositivos reales. Los detalles de comprobación y el estado previo están en `.data/agenda-production/`, excluidos de Git.
 
 Storage devuelve `HTTP 400` con `NoSuchBucket` y `statusCode: 404` cuando falta un depósito. Se adaptó esta respuesta, conservando el rechazo de errores de autenticación y depósitos públicos. Las 28 pruebas específicas finales de agenda y avisos están aprobadas, incluidas dos pruebas nuevas de Storage.
+
+
+### Publicación verificada
+
+Publicada el 10 de diciembre de 2026 en el Vercel existente (`sergod-store/sergod-store-v4`). La versión funcional `e1cdac6cf9a56a2cf53bbeac66d7cc8c80576a54` aprobó en GitHub **130 pruebas de servidor y 41 de navegador**, además de tipos, compilación y trazado. Producción conserva exactamente los 83 productos públicos comprobados (ID, nombre, precio, tipo e imágenes) y sus ajustes públicos, incluido el modo de pagos `production`.
+
+La página privada redirige al acceso existente; API y fotos exigen sesión. Manifiesto, service worker sin caché privada, redirección de preventas y 404 de las secciones retiradas están comprobados en el dominio real. Para recibir avisos, el propietario debe activar el permiso desde «App y recordatorios» en cada dispositivo. La entrega en un dispositivo físico se comprueba después de ese permiso; no se enviaron avisos externos de prueba. Evidencia privada: `.data/agenda-production/live-verification.json`.

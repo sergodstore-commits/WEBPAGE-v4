@@ -65,3 +65,8 @@ Antes de un futuro despliegue, revisar que no haya programadores externos de not
 ## Fase 2
 
 Implementada localmente tras la autorización del usuario. Agenda exclusiva del propietario, con sesión existente, tareas, calendario, plantillas con fotos privadas y pagos. Los mismos datos se consultan desde web y app instalable con sincronización automática al estar visibles y conectadas. La infraestructura de agenda ya se activó en el Supabase existente tras la autorización del propietario; el código web está pendiente de publicación. Ver [fase 2](AGENDA-PRIVADA.md).
+
+
+## Publicación posterior autorizada
+
+El 10 de diciembre de 2026 se publicó esta simplificación junto con la agenda privada en el Vercel existente, después de la autorización expresa del propietario. Se preparó la infraestructura de agenda en el mismo Supabase y se conservaron los productos y ajustes comerciales. Las afirmaciones anteriores sobre trabajo local describen el estado de la revisión previa a esta publicación. Ver [resultado de publicación y verificaciones](AGENDA-PRIVADA.md#publicación-verificada).
