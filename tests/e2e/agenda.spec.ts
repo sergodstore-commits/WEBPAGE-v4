@@ -296,3 +296,28 @@ test('Agenda: un formulario abierto no sobrescribe una edición remota sincroniz
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: title + ' desde PC', exact: true })).toBeVisible();
 });
+
+test('Agenda: al cambiar de día actualiza tareas programadas aunque la revisión no cambie', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date() });
+  await open(page);
+  const title = 'Tarea de mañana ' + Date.now();
+  const state = await (await page.request.get('/api/admin/agenda/state')).json();
+  const tomorrow = agendaAddDays(agendaToday(), 1);
+  const response = await page.request.post('/api/admin/agenda/command', {
+    headers: { Origin: 'http://localhost:3100' },
+    data: {
+      key: crypto.randomUUID(),
+      revision: state.revision,
+      command: { type: 'task.save', value: { title, due_on: tomorrow } },
+    },
+  });
+  expect(response.status()).toBe(200);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Mis tareas', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
+  await page.clock.setFixedTime(new Date(tomorrow + 'T15:00:00Z'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+});

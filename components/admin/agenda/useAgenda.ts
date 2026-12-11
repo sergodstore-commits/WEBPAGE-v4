@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client';
-import type { AgendaView } from '@/lib/agenda';
+import { agendaToday, type AgendaView } from '@/lib/agenda';
 export function useAgenda() {
   const [data, setData] = useState<AgendaView | null>(null),
     [error, setError] = useState(''),
@@ -9,6 +9,7 @@ export function useAgenda() {
     [busy, setBusy] = useState(false),
     [online, setOnline] = useState(true);
   const current = useRef<AgendaView | null>(null),
+    visibleDay = useRef(agendaToday()),
     saving = useRef(false),
     channel = useRef<BroadcastChannel | null>(null),
     loading = useRef(false),
@@ -16,6 +17,7 @@ export function useAgenda() {
   const assign = useCallback((value: AgendaView) => {
     if (alive.current && (!current.current || value.revision >= current.current.revision)) {
       current.current = value;
+      visibleDay.current = agendaToday();
       setData(value);
     }
   }, []);
@@ -39,6 +41,10 @@ export function useAgenda() {
     async function check() {
       if (document.hidden || !navigator.onLine || saving.current || loading.current) return;
       try {
+        if (visibleDay.current !== agendaToday()) {
+          await reload();
+          return;
+        }
         const response = await fetch('/api/admin/agenda/revision', {
           cache: 'no-store',
           headers: current.current
