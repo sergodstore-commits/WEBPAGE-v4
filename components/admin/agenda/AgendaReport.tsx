@@ -34,7 +34,7 @@ export function AgendaReport({ revision }: { revision: number }) {
       `Tareas marcadas: ${report.completed}/${report.total} (${percent(report.completion_rate)})`,
       `Sin marca al cierre del mes: ${report.unrecorded}`,
       `Actividad: ${report.exercise_minutes} minutos en ${report.exercise_days} días`,
-      `Sueño medio registrado: ${report.sleep_hours_average ?? 'Sin datos'} h (${report.sleep_records} registros)`,
+      `Sueño medio registrado: ${report.sleep_hours_average ?? 'Sin datos'} h (${report.sleep_records} {report.sleep_records === 1 ? 'registro' : 'registros'})`,
       '',
       ...report.categories.map(
         (area) => `${agendaCategories[area.category].label}: ${area.completed}/${area.total}`,
@@ -115,7 +115,10 @@ export function AgendaReport({ revision }: { revision: number }) {
             <div className={s.summaryCard}>
               <span>Actividad física</span>
               <strong>{report.exercise_minutes} min</strong>
-              <small>{report.exercise_days} días con actividad registrada</small>
+              <small>
+                {report.exercise_days} {report.exercise_days === 1 ? 'día' : 'días'} con actividad
+                registrada
+              </small>
             </div>
             <div className={s.summaryCard}>
               <span>Sueño medio registrado</span>

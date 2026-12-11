@@ -135,7 +135,7 @@ test('Agenda: tachar hábitos, registrar actividad y sueño, informe privado y d
     await page.getByLabel('Repetición', { exact: true }).selectOption('daily');
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await page.getByRole('checkbox', { name: 'Completar ' + title, exact: true }).check();
+    await page.getByRole('checkbox', { name: 'Completar ' + title, exact: true }).click();
     await page
       .getByLabel(
         metric === 'sleep' ? 'Horas que dormiste realmente' : 'Minutos de actividad realizados',
@@ -167,10 +167,7 @@ test('Agenda: tachar hábitos, registrar actividad y sueño, informe privado y d
     'agenda-sergod-' + agendaToday().slice(0, 7) + '.txt',
   );
   await page.getByRole('tab', { name: 'Tareas', exact: true }).click();
-  await page
-    .locator('summary')
-    .filter({ hasText: /^Completadas/ })
-    .click();
+  await page.locator('summary').filter({ hasText: 'Completadas (' }).click();
   const heading = page.getByRole('heading', { name: exercise, exact: true });
   await expect(heading).toHaveClass(/done/);
   await page.getByRole('checkbox', { name: 'Completar ' + exercise, exact: true }).uncheck();
