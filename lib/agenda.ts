@@ -13,6 +13,10 @@ export type AgendaTask = {
   remind_at: string | null;
   notes?: string;
   repeat_days?: number[];
+  category?: AgendaCategory;
+  metric?: 'exercise' | 'sleep' | null;
+  completed_at?: string | null;
+  minutes?: number | null;
 };
 export type AgendaEvent = {
   id: string;
@@ -112,6 +116,8 @@ export function renewAgendaTasks(data: AgendaData, today: string): AgendaData {
       due_on: nextAgendaTaskDay(today, task.repeat_days),
       done: false,
       remind_at: null,
+      completed_at: null,
+      minutes: null,
     };
   });
   return changed ? { ...data, tasks } : data;

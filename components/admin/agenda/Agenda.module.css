@@ -171,6 +171,65 @@
   text-decoration: line-through;
   color: var(--agenda-muted);
 }
+.taskFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.taskFilters button {
+  border: 1px solid var(--agenda-line);
+  border-radius: 7px;
+  background: #10202d;
+  color: var(--agenda-muted);
+  padding: 8px 10px;
+  min-height: 38px;
+}
+.taskFilters button[aria-pressed='true'] {
+  color: #b4f3fa;
+  background: #204252;
+  border-color: #82dce9;
+}
+.reportToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 18px 0;
+}
+.reportToolbar label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.reportToolbar input {
+  color: var(--agenda-ink);
+  background: #10202d;
+  border: 1px solid var(--agenda-line);
+  border-radius: 7px;
+  padding: 9px;
+  max-width: 100%;
+  color-scheme: dark;
+}
+.reportMetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.reportBar {
+  display: grid;
+  grid-template-columns: minmax(65px, 1fr) minmax(50px, 2fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0;
+  font-size: 13px;
+}
+.reportBar progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #78dfeb;
+}
 .dayBadge {
   display: inline-block;
   font-size: 12px;

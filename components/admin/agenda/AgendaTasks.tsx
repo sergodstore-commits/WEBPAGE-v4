@@ -37,9 +37,12 @@ export function AgendaTasks({
   const [edit, setEditValue] = useState<AgendaTask | true | null>(null),
     [repeatMode, setRepeatMode] = useState('none'),
     [repeatDays, setRepeatDays] = useState<number[]>([]),
+    [area, setArea] = useState('all'),
+    [finish, setFinish] = useState<AgendaTask | null>(null),
     today = agendaToday(),
     until = agendaAddDays(today, 6);
   const editRevision = useRef(data.revision);
+  const finishRevision = useRef(data.revision);
   function setEdit(next: AgendaTask | true | null) {
     if (next && !edit) {
       editRevision.current = data.revision;
@@ -50,13 +53,15 @@ export function AgendaTasks({
     setEditValue(next);
   }
   const pending = data.tasks
-    .filter((t) => !t.done)
+    .filter((t) => !t.done && (area === 'all' || (t.category || 'personal') === area))
     .sort(
       (a, b) =>
         (a.due_on || '9999').localeCompare(b.due_on || '9999') ||
         a.title.localeCompare(b.title, 'es'),
     );
-  const complete = data.tasks.filter((t) => t.done);
+  const complete = data.tasks.filter(
+    (t) => t.done && (area === 'all' || (t.category || 'personal') === area),
+  );
   const upcoming = pending.filter((task) => task.due_on && task.due_on > today);
   const current = pending.filter((task) => !task.due_on || task.due_on <= today);
   const events = data.events
@@ -77,7 +82,12 @@ export function AgendaTasks({
           checked={t.done}
           aria-label={`Completar ${t.title}`}
           disabled={busy}
-          onChange={(e) => void send({ type: 'task.done', id: t.id, done: e.target.checked })}
+          onChange={(e) => {
+            if (e.target.checked && t.metric) {
+              finishRevision.current = data.revision;
+              setFinish(t);
+            } else void send({ type: 'task.done', id: t.id, done: e.target.checked });
+          }}
         />
         <div className={s.rowBody}>
           <h3 className={t.done ? s.done : ''}>{t.title}</h3>
@@ -85,7 +95,15 @@ export function AgendaTasks({
             {t.due_on ? agendaDayLabel(t.due_on, { day: 'numeric', month: 'long' }) : 'Sin fecha'}
             {t.remind_at ? ' · Con recordatorio' : ''}
             {t.repeat_days?.length ? ` · ${agendaTaskRepeatLabel(t.repeat_days)}` : ''}
+            {` · ${agendaCategories[t.category || 'personal'].label}`}
           </p>
+          {t.done && t.minutes !== null && t.minutes !== undefined && (
+            <p>
+              {t.metric === 'sleep'
+                ? `Sueño registrado: ${t.minutes / 60} h`
+                : `Actividad registrada: ${t.minutes} min`}
+            </p>
+          )}
           {t.notes && (
             <details>
               <summary>Ver instrucciones</summary>
@@ -137,6 +155,21 @@ export function AgendaTasks({
               <Plus size={16} />
               Nueva tarea
             </button>
+          </div>
+          <div className={s.taskFilters} role="group" aria-label="Filtrar tareas por área">
+            {[
+              ['all', 'Todas'],
+              ...Object.entries(agendaCategories).map(([key, value]) => [key, value.label]),
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={area === key}
+                onClick={() => setArea(key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
           {current.length ? (
             current.map(taskRow)
@@ -233,6 +266,8 @@ export function AgendaTasks({
                     due_on: text(f, 'due_on') || null,
                     remind_at: reminder(f),
                     notes: text(f, 'notes'),
+                    category: text(f, 'category'),
+                    metric: text(f, 'metric') || null,
                     repeat_days:
                       repeatMode === 'daily'
                         ? [1, 2, 3, 4, 5, 6, 7]
@@ -248,6 +283,24 @@ export function AgendaTasks({
             <Field label="Tarea">
               <input name="title" required maxLength={180} defaultValue={value?.title} />
             </Field>
+            <div className={s.fields}>
+              <Field label="Área de la tarea">
+                <select name="category" defaultValue={value?.category || 'personal'}>
+                  {Object.entries(agendaCategories).map(([key, value]) => (
+                    <option key={key} value={key}>
+                      {value.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Registro de tiempo">
+                <select name="metric" defaultValue={value?.metric || ''}>
+                  <option value="">Solo marcar como hecha</option>
+                  <option value="exercise">Minutos de actividad física</option>
+                  <option value="sleep">Horas de sueño</option>
+                </select>
+              </Field>
+            </div>
             <Field label={repeatMode === 'none' ? 'Fecha (opcional)' : 'Primera fecha'}>
               <input
                 name="due_on"
@@ -299,6 +352,55 @@ export function AgendaTasks({
                 avisos automáticos.
               </p>
             )}
+          </AgendaForm>
+        </Modal>
+      )}
+      {finish && (
+        <Modal
+          title={finish.metric === 'sleep' ? 'Registrar descanso' : 'Registrar actividad'}
+          close={() => setFinish(null)}
+        >
+          <AgendaForm
+            revision={finishRevision.current}
+            close={() => setFinish(null)}
+            busy={busy}
+            submit="Registrar y completar"
+            save={(form, revision) =>
+              send(
+                {
+                  type: 'task.done',
+                  id: finish.id,
+                  done: true,
+                  minutes:
+                    finish.metric === 'sleep'
+                      ? Math.round(Number(form.get('duration')) * 60)
+                      : Number(form.get('duration')),
+                },
+                revision,
+              )
+            }
+          >
+            <p>{finish.title}</p>
+            <Field
+              label={
+                finish.metric === 'sleep'
+                  ? 'Horas que dormiste realmente'
+                  : 'Minutos de actividad realizados'
+              }
+            >
+              <input
+                name="duration"
+                type="number"
+                required
+                min={0}
+                max={finish.metric === 'sleep' ? 24 : 1440}
+                step={finish.metric === 'sleep' ? 0.25 : 1}
+              />
+            </Field>
+            <p className={s.fieldHint}>
+              Registra el tiempo real. Puedes indicar 0; el informe conservará ese dato. Desmarcar
+              la tarea corrige el registro.
+            </p>
           </AgendaForm>
         </Modal>
       )}

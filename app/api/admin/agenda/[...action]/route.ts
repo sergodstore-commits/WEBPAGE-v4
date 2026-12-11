@@ -5,6 +5,7 @@ import {
   agendaAccess,
   agendaRevision,
   agendaState,
+  agendaMonthlyReport,
   assertAgendaOwner,
   mutateAgenda,
 } from '@/lib/server/agenda';
@@ -42,6 +43,10 @@ async function handle(request: Request, context: { params: Promise<{ action: str
       await rateLimit('agenda:' + user.id, 90, 1);
     }
     if (route === 'state' && request.method === 'GET') return json(await agendaState(user));
+    if (route === 'report' && request.method === 'GET')
+      return json(
+        await agendaMonthlyReport(user, new URL(request.url).searchParams.get('month') || ''),
+      );
     if (route === 'revision' && request.method === 'GET') {
       const revision = await agendaRevision(user),
         etag = `"agenda-${revision}"`;

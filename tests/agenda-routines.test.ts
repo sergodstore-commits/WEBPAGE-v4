@@ -27,7 +27,13 @@ test('Rutinas: completar vale para ese día; renovar no acumula copias ni altera
   data = applyAgendaCommand(data, { type: 'task.done', id, done: true }).data;
   assert.equal(renewAgendaTasks(data, '2026-12-11'), data);
   const next = renewAgendaTasks(data, '2026-12-12');
-  assert.deepEqual(next.tasks[0], { ...data.tasks[0], due_on: '2026-12-12', done: false });
+  assert.deepEqual(next.tasks[0], {
+    ...data.tasks[0],
+    due_on: '2026-12-12',
+    done: false,
+    completed_at: null,
+    minutes: null,
+  });
   assert.equal(next.tasks[0].id, id);
   const future = renewAgendaTasks(next, '2027-02-01');
   assert.equal(future.tasks.length, 1);

@@ -1,12 +1,20 @@
 'use client';
 import { useState } from 'react';
-import { CalendarDays, CheckSquare, LockKeyhole, MessageSquare, Wallet } from 'lucide-react';
+import {
+  CalendarDays,
+  CheckSquare,
+  LockKeyhole,
+  MessageSquare,
+  Wallet,
+  ChartNoAxesCombined,
+} from 'lucide-react';
 import { useAgenda } from './useAgenda';
 import { AgendaTasks } from './AgendaTasks';
 import { AgendaCalendar } from './AgendaCalendar';
 import { AgendaMessages } from './AgendaMessages';
 import { AgendaPayments } from './AgendaPayments';
 import { AgendaPwa } from './AgendaPwa';
+import { AgendaReport } from './AgendaReport';
 import { AgendaFeedback, AgendaRevision } from './AgendaForms';
 import s from './Agenda.module.css';
 const tabs = [
@@ -14,6 +22,7 @@ const tabs = [
   { id: 'calendar', label: 'Calendario', icon: CalendarDays },
   { id: 'messages', label: 'Mensajes', icon: MessageSquare },
   { id: 'payments', label: 'Pagos', icon: Wallet },
+  { id: 'report', label: 'Informe', icon: ChartNoAxesCombined },
 ];
 export default function AgendaApp() {
   const { data, error, notice, setNotice, busy, online, reload, send } = useAgenda(),
@@ -92,6 +101,8 @@ export default function AgendaApp() {
                 <AgendaCalendar data={data} send={send} busy={busy || !online} />
               ) : tab === 'messages' ? (
                 <AgendaMessages data={data} send={send} busy={busy || !online} notify={setNotice} />
+              ) : tab === 'report' ? (
+                <AgendaReport revision={data.revision} />
               ) : (
                 <AgendaPayments data={data} send={send} busy={busy || !online} />
               )}

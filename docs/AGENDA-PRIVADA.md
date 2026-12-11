@@ -19,9 +19,17 @@ Todos los montos son CLP y las fechas y horas corresponden a America/Santiago. L
 
 ### Rutinas diarias y semanales
 
-Una tarea repetida conserva un único registro. Al llegar su siguiente día, se renueva como pendiente; si quedó sin completar, no acumula copias vencidas. No se conserva un historial diario de cumplimiento. Las tareas únicas vencidas permanecen pendientes. La renovación usa la fecha de Santiago, contempla fines de semana y cambios de año, y se aplica bajo el mismo bloqueo y revisión que las demás ediciones. La consulta de revisión detecta el cambio de día y actualiza los dispositivos conectados; no añade otro cron ni consultas en segundo plano con la agenda cerrada.
+Una tarea repetida conserva un único registro activo. Al llegar su siguiente día, se renueva como pendiente; si quedó sin completar, no acumula copias vencidas en la lista. El historial de cada fecha se conserva por separado. Las tareas únicas vencidas permanecen pendientes. La renovación usa la fecha de Santiago, contempla fines de semana y cambios de año, y se aplica bajo el mismo bloqueo y revisión que las demás ediciones. La consulta de revisión detecta el cambio de día y actualiza los dispositivos conectados; no añade otro cron ni consultas en segundo plano con la agenda cerrada.
 
 La repetición no envía avisos automáticos. El recordatorio puntual continúa disponible para las tareas únicas. Las instrucciones se despliegan dentro de cada tarea y las tareas futuras quedan en «Programadas». No requiere migración de base, nuevos objetos Storage ni otra APK: la app Android recibe la interfaz web actualizada.
+
+### Historial e informe mensual
+
+La migración 022 añade dos tablas privadas, con RLS y sin acceso público: control del inicio del registro y una fila compacta por tarea/fecha programada. No copia fotos ni instrucciones extensas. Cada marca, desmarcado y cambio se registra en la misma transacción que la agenda, con sus revisiones e idempotencia; al retirar o renombrar una tarea se conserva su historia. No se inventa actividad anterior al inicio del registro. Los días programados que transcurren sin abrir la app se materializan como «Sin marcar» en el siguiente acceso, sin otro cron.
+
+Las tareas admiten área personal/piscina/cabaña/tienda y registro opcional de minutos de actividad u horas de sueño realmente declarados. Al completar estas últimas se pide el tiempo, incluido cero; no se toma una duración prevista como realizada. El informe mensual separa áreas, marcas, actividad y sueño, y permite descargar texto localmente. Los futuros no entran en porcentajes; una marca hecha después del mes queda en el historial pero no infla el cumplimiento de ese mes. La actividad se suma por su fecha real en Santiago. Las comparaciones reflejan solo los datos registrados y no constituyen una evaluación médica.
+
+El informe se calcula al abrirlo o cambiar de mes; no usa IA, procesos externos ni almacenamiento de archivos. El detalle visible se limita a los últimos 2000 registros, con aviso si hay más; los totales incluyen todos los registros consultados. Se rechazan consultas mayores a 10000 filas para evitar respuestas incompletas o sin límite.
 
 ## Sincronización y dinero
 

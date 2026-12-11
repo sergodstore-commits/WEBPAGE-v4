@@ -22,6 +22,8 @@ const task = z
     due_on: day.nullable().default(null),
     remind_at: reminder,
     notes: z.string().max(3000).optional(),
+    category: z.enum(['pool', 'cabin', 'store', 'personal']).optional(),
+    metric: z.enum(['exercise', 'sleep']).nullable().optional(),
     repeat_days: z
       .array(z.number().int().min(1).max(7))
       .max(7)
@@ -73,7 +75,14 @@ const payment = z
 const id = z.object({ id: z.uuid() }).strict();
 export const agendaCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('task.save'), value: task }).strict(),
-  z.object({ type: z.literal('task.done'), id: z.uuid(), done: z.boolean() }).strict(),
+  z
+    .object({
+      type: z.literal('task.done'),
+      id: z.uuid(),
+      done: z.boolean(),
+      minutes: z.number().int().min(0).max(1440).optional(),
+    })
+    .strict(),
   z.object({ type: z.literal('task.tomorrow'), id: z.uuid() }).strict(),
   z.object({ type: z.literal('task.delete'), ...id.shape }).strict(),
   z.object({ type: z.literal('event.save'), value: event }).strict(),
@@ -154,18 +163,29 @@ export function applyAgendaCommand(
         {
           ...command.value,
           notes: command.value.notes ?? old?.notes ?? '',
+          category: command.value.category ?? old?.category ?? 'personal',
+          metric: command.value.metric !== undefined ? command.value.metric : (old?.metric ?? null),
           repeat_days: [...days].sort((a, b) => a - b),
           due_on: due,
           id: old?.id || uuid(),
           done: old?.due_on === due ? old.done : false,
+          completed_at: old?.due_on === due ? (old?.completed_at ?? null) : null,
+          minutes: old?.due_on === due ? (old?.minutes ?? null) : null,
         },
         old?.id,
       );
       break;
     }
-    case 'task.done':
-      find(data.tasks, command.id).done = command.done;
+    case 'task.done': {
+      const task = find(data.tasks, command.id);
+      if (task.done === command.done) break;
+      if (command.done && task.metric && command.minutes === undefined)
+        fail(400, 'Registra el tiempo real antes de completar esta tarea.');
+      task.done = command.done;
+      task.completed_at = command.done ? now : null;
+      task.minutes = command.done && task.metric ? command.minutes! : null;
       break;
+    }
     case 'task.tomorrow': {
       const t = find(data.tasks, command.id);
       const tomorrow = agendaAddDays(agendaToday(now), 1);

@@ -5,6 +5,11 @@ import { fail, hash, uuid } from './core';
 import { applyAgendaCommand, initialAgenda } from './agenda-engine';
 import { agendaToday, renewAgendaTasks, type AgendaData, type AgendaView } from '../agenda';
 import type { User } from '../types';
+import {
+  ensureAgendaTaskHistory,
+  recordAgendaTaskChanges,
+  readAgendaMonthlyReport,
+} from './agenda-history';
 
 export async function assertAgendaOwner(user: User, db?: Db) {
   if (user.role !== 'admin' || !user.email_verified)
@@ -55,6 +60,7 @@ export async function lockAgenda(tx: Db, ownerId: string, today = agendaToday())
       [ownerId],
     )
   ).rows[0];
+  await ensureAgendaTaskHistory(tx, ownerId, row.data, today);
   const renewed = renewAgendaTasks(row.data, today);
   if (renewed !== row.data) {
     await syncReminders(tx, ownerId, row.data, renewed);
@@ -94,6 +100,16 @@ export async function agendaRevision(user: User) {
   ).rows[0];
   if (row?.renew) return (await db.transaction((tx) => lockAgenda(tx, user.id, today))).revision;
   return Number(row?.revision || 0);
+}
+export async function agendaMonthlyReport(user: User, month: string) {
+  await assertAgendaOwner(user);
+  const db = await getDb(),
+    today = agendaToday(),
+    now = new Date().toISOString();
+  return db.transaction(async (tx) => {
+    await lockAgenda(tx, user.id, today);
+    return readAgendaMonthlyReport(tx, user.id, month, today, now);
+  });
 }
 async function syncReminders(tx: Db, owner: string, before: AgendaData, after: AgendaData) {
   for (const kind of ['task', 'event'] as const) {
@@ -165,6 +181,7 @@ export async function mutateAgenda(user: User, input: unknown) {
         fail(400, 'Una foto ya no está disponible para esta agenda.');
     }
     await syncReminders(tx, user.id, current.data, result.data);
+    await recordAgendaTaskChanges(tx, user.id, current.data, result.data, agendaToday());
     await tx.query(
       'UPDATE agenda_state SET data=$2::jsonb,revision=revision+1,updated_at=now() WHERE owner_id=$1',
       [user.id, JSON.stringify(result.data)],

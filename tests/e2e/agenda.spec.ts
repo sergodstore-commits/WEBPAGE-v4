@@ -24,6 +24,7 @@ test('Agenda: página, API y fotos privadas también frente a otro administrador
   await page.goto('/admin/agenda');
   await expect(page).toHaveURL(/\/admin\?agenda=1/);
   expect((await request.get('/api/admin/agenda/state')).status()).toBe(401);
+  expect((await request.get('/api/admin/agenda/report?month=2026-12')).status()).toBe(401);
   await page
     .getByLabel('Correo electrónico', { exact: true })
     .fill('e2e-agenda-owner@example.test');
@@ -36,6 +37,7 @@ test('Agenda: página, API y fotos privadas también frente a otro administrador
   await login(other, false);
   await expect(other.getByRole('link', { name: 'Mi agenda', exact: true })).toHaveCount(0);
   expect((await other.request.get('/api/admin/agenda/state')).status()).toBe(403);
+  expect((await other.request.get('/api/admin/agenda/report?month=2026-12')).status()).toBe(403);
   expect(
     (
       await other.request.get('/api/admin/agenda/photos/00000000-0000-4000-8000-000000000001')
@@ -111,6 +113,75 @@ test('Agenda: rutinas con instrucciones, días seleccionados y formulario móvil
       (item: any) => item.title === title,
     ).repeat_days,
   ).toHaveLength(7);
+});
+
+test('Agenda: tachar hábitos, registrar actividad y sueño, informe privado y descarga móvil', async ({
+  page,
+}, info) => {
+  await open(page);
+  const baseline = await (
+    await page.request.get('/api/admin/agenda/report?month=' + agendaToday().slice(0, 7))
+  ).json();
+  const exercise = 'Actividad personal ' + Date.now(),
+    sleep = 'Descanso personal ' + Date.now();
+  for (const [title, metric] of [
+    [exercise, 'exercise'],
+    [sleep, 'sleep'],
+  ]) {
+    await page.getByRole('button', { name: 'Nueva tarea', exact: true }).click();
+    await page.getByLabel('Tarea', { exact: true }).fill(title);
+    await page.getByLabel('Área de la tarea', { exact: true }).selectOption('personal');
+    await page.getByLabel('Registro de tiempo', { exact: true }).selectOption(metric);
+    await page.getByLabel('Repetición', { exact: true }).selectOption('daily');
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('checkbox', { name: 'Completar ' + title, exact: true }).check();
+    await page
+      .getByLabel(
+        metric === 'sleep' ? 'Horas que dormiste realmente' : 'Minutos de actividad realizados',
+        { exact: true },
+      )
+      .fill(metric === 'sleep' ? '7.5' : '25');
+    await page.getByRole('button', { name: 'Registrar y completar', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await page.getByRole('tab', { name: 'Informe', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Informe mensual', exact: true })).toBeVisible();
+  await expect(
+    page.getByText(baseline.exercise_minutes + 25 + ' min', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText('7.5 h', { exact: true })).toBeVisible();
+  for (const width of [1440, 375, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBeLessThanOrEqual(1);
+    await page.screenshot({
+      path: info.outputPath(`informe-mensual-${width}.png`),
+      fullPage: true,
+    });
+  }
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar informe', exact: true }).click();
+  expect((await downloadEvent).suggestedFilename()).toBe(
+    'agenda-sergod-' + agendaToday().slice(0, 7) + '.txt',
+  );
+  await page.getByRole('tab', { name: 'Tareas', exact: true }).click();
+  await page
+    .locator('summary')
+    .filter({ hasText: /^Completadas/ })
+    .click();
+  const heading = page.getByRole('heading', { name: exercise, exact: true });
+  await expect(heading).toHaveClass(/done/);
+  await page.getByRole('checkbox', { name: 'Completar ' + exercise, exact: true }).uncheck();
+  const report = await (
+    await page.request.get('/api/admin/agenda/report?month=' + agendaToday().slice(0, 7))
+  ).json();
+  expect(report.exercise_minutes).toBe(baseline.exercise_minutes);
+  expect(report.sleep_hours_average).toBe(7.5);
+  const filters = page.getByRole('group', { name: 'Filtrar tareas por área', exact: true });
+  await filters.getByRole('button', { name: 'Piscina', exact: true }).click();
+  await expect(page.getByRole('heading', { name: exercise, exact: true })).toHaveCount(0);
 });
 
 test('Agenda: reservas de varios días, calendario y adaptación móvil', async ({ page }, info) => {
