@@ -24,7 +24,18 @@ adb shell 'echo "_ --no-first-run --no-default-browser-check --disable-fre" > /d
 adb logcat -c
 adb shell am force-stop "$package"
 adb shell am start -W -n "$component" | tee android-startup-evidence/launch.txt
-sleep 8
+# A cold emulator can take longer to paint the web UI. Verify the actual login,
+# rather than accepting the transient native splash as a completed launch.
+login_ready=false
+for attempt in $(seq 1 12); do
+  adb shell uiautomator dump /sdcard/agenda-window.xml >/dev/null 2>&1 || true
+  adb pull /sdcard/agenda-window.xml android-startup-evidence/window.xml >/dev/null 2>&1 || true
+  if grep -Eq 'Correo electr|Contrase' android-startup-evidence/window.xml 2>/dev/null; then
+    login_ready=true
+    break
+  fi
+  sleep 3
+done
 adb logcat -b crash -d | tee android-startup-evidence/crash.txt
 adb logcat -d -s AndroidRuntime TWALauncherActivity TwaProviderPicker TwaLauncher > android-startup-evidence/startup-log.txt
 adb shell dumpsys activity activities > android-startup-evidence/activities.txt
@@ -38,4 +49,8 @@ fi
 if grep -E 'Error:|Exception' android-startup-evidence/launch.txt; then exit 1; fi
 grep -E 'mResumedActivity|topResumedActivity' android-startup-evidence/activities.txt | tee android-startup-evidence/foreground.txt
 grep -Eq 'com.android.chrome|org.chromium.chrome' android-startup-evidence/foreground.txt
-echo 'La apertura del APK entregó el control al navegador Android sin cierre nativo.'
+if [[ "$login_ready" != true ]]; then
+  echo 'No se llegó al acceso privado de la agenda dentro del plazo.' >&2
+  exit 1
+fi
+echo 'La apertura del APK llegó al acceso privado de la agenda sin cierre nativo.'
