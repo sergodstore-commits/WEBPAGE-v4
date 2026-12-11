@@ -11,6 +11,8 @@ export type AgendaTask = {
   due_on: string | null;
   done: boolean;
   remind_at: string | null;
+  notes?: string;
+  repeat_days?: number[];
 };
 export type AgendaEvent = {
   id: string;
@@ -82,6 +84,38 @@ export function validAgendaDay(day: string) {
 }
 export const agendaAddDays = (day: string, amount: number) =>
   new Date(Date.parse(day + 'T12:00:00Z') + amount * 86400000).toISOString().slice(0, 10);
+// ISO weekdays: Monday=1, Sunday=7. Calendar-day arithmetic stays independent of DST.
+export function nextAgendaTaskDay(day: string, weekdays: number[]) {
+  for (let offset = 0; offset < 7; offset++) {
+    const candidate = agendaAddDays(day, offset);
+    const weekday = new Date(candidate + 'T12:00:00Z').getUTCDay() || 7;
+    if (weekdays.includes(weekday)) return candidate;
+  }
+  return day;
+}
+export function agendaTaskRepeatLabel(weekdays: number[] = []) {
+  if (!weekdays.length) return '';
+  if (weekdays.length === 7) return 'Todos los días';
+  const labels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  return [...weekdays]
+    .sort((a, b) => a - b)
+    .map((day) => labels[day - 1])
+    .join(' · ');
+}
+export function renewAgendaTasks(data: AgendaData, today: string): AgendaData {
+  let changed = false;
+  const tasks = data.tasks.map((task) => {
+    if (!task.repeat_days?.length || !task.due_on || task.due_on >= today) return task;
+    changed = true;
+    return {
+      ...task,
+      due_on: nextAgendaTaskDay(today, task.repeat_days),
+      done: false,
+      remind_at: null,
+    };
+  });
+  return changed ? { ...data, tasks } : data;
+}
 export function agendaInstant(local: string) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) || !validAgendaDay(local.slice(0, 10)))
     throw Error('Indica una fecha y hora válidas de Santiago.');

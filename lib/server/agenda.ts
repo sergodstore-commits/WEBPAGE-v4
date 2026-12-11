@@ -3,7 +3,7 @@ import { getDb, type Db } from './db';
 import { requireUser } from './auth';
 import { fail, hash, uuid } from './core';
 import { applyAgendaCommand, initialAgenda } from './agenda-engine';
-import type { AgendaData, AgendaView } from '../agenda';
+import { agendaToday, renewAgendaTasks, type AgendaData, type AgendaView } from '../agenda';
 import type { User } from '../types';
 
 export async function assertAgendaOwner(user: User, db?: Db) {
@@ -44,7 +44,7 @@ export async function bindAgendaOwner(email: string, db?: Db) {
     return { bound: true };
   });
 }
-export async function lockAgenda(tx: Db, ownerId: string) {
+export async function lockAgenda(tx: Db, ownerId: string, today = agendaToday()) {
   await tx.query(
     'INSERT INTO agenda_state(owner_id,data) VALUES($1,$2::jsonb) ON CONFLICT(owner_id) DO NOTHING',
     [ownerId, JSON.stringify(initialAgenda())],
@@ -55,6 +55,15 @@ export async function lockAgenda(tx: Db, ownerId: string) {
       [ownerId],
     )
   ).rows[0];
+  const renewed = renewAgendaTasks(row.data, today);
+  if (renewed !== row.data) {
+    await syncReminders(tx, ownerId, row.data, renewed);
+    await tx.query(
+      'UPDATE agenda_state SET data=$2::jsonb,revision=revision+1,updated_at=now() WHERE owner_id=$1',
+      [ownerId, JSON.stringify(renewed)],
+    );
+    return { revision: Number(row.revision) + 1, data: renewed };
+  }
   return { revision: Number(row.revision), data: row.data };
 }
 export async function agendaState(user: User): Promise<AgendaView> {
@@ -71,9 +80,19 @@ export async function agendaState(user: User): Promise<AgendaView> {
 }
 export async function agendaRevision(user: User) {
   await assertAgendaOwner(user);
+  const db = await getDb(),
+    today = agendaToday();
   const row = (
-    await (await getDb()).query('SELECT revision FROM agenda_state WHERE owner_id=$1', [user.id])
+    await db.query(
+      `SELECT revision, EXISTS (
+      SELECT 1 FROM jsonb_array_elements(data->'tasks') AS task
+      WHERE jsonb_array_length(COALESCE(task->'repeat_days','[]'::jsonb)) > 0
+        AND task->>'due_on' < $2
+    ) AS renew FROM agenda_state WHERE owner_id=$1`,
+      [user.id, today],
+    )
   ).rows[0];
+  if (row?.renew) return (await db.transaction((tx) => lockAgenda(tx, user.id, today))).revision;
   return Number(row?.revision || 0);
 }
 async function syncReminders(tx: Db, owner: string, before: AgendaData, after: AgendaData) {
@@ -93,7 +112,7 @@ async function syncReminders(tx: Db, owner: string, before: AgendaData, after: A
             at: e.status === 'cancelled' ? null : e.remind_at,
           }));
     for (const item of old)
-      if (!next.some((n) => n.id === item.id && n.at))
+      if (item.at && !next.some((n) => n.id === item.id && n.at))
         await tx.query(
           "UPDATE agenda_reminders SET status='cancelled',lease_until=NULL WHERE owner_id=$1 AND target_kind=$2 AND target_id=$3",
           [owner, kind, item.id],

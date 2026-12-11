@@ -10,12 +10,18 @@ La vinculación solo se realiza mediante un script de servidor, nunca desde una 
 
 ## Funciones
 
-- **Tareas:** pendientes, completadas, fecha opcional, mover a mañana, edición y eliminación. Resumen de reservas y pagos de los próximos siete días, incluidos pagos vencidos.
+- **Tareas:** pendientes, completadas, fecha opcional, mover a mañana, edición y eliminación. Repetición diaria o en días de semana seleccionados, con instrucciones opcionales. Resumen de reservas y pagos de los próximos siete días, incluidos pagos vencidos.
 - **Calendario:** semana y mes, categorías piscina/cabaña/tienda/personal, reservas de varios días, cliente, total, abono, saldo y estado. Bloquea superposición de reservas activas de piscina o cabaña en el mismo espacio.
 - **Mensajes:** plantillas propias editables, copiar texto y compartir. Hasta ocho fotos reales por plantilla. Compartir texto y archivos depende del dispositivo; también se puede descargar cada foto. La plantilla inicial de piscina es editable.
 - **Pagos:** saldo actual y hora de actualización, meta, proveedores/servicios/otros gastos, vencimiento, dinero apartado y faltante, estados pendiente/listo/pagado, corrección e historial de movimientos. La mensualidad siguiente se genera al registrar el pago y puede editarse.
 
 Todos los montos son CLP y las fechas y horas corresponden a America/Santiago. Los abonos de reservas no se suman automáticamente al saldo: así se evita contarlos otra vez al actualizar el dinero actual.
+
+### Rutinas diarias y semanales
+
+Una tarea repetida conserva un único registro. Al llegar su siguiente día, se renueva como pendiente; si quedó sin completar, no acumula copias vencidas. No se conserva un historial diario de cumplimiento. Las tareas únicas vencidas permanecen pendientes. La renovación usa la fecha de Santiago, contempla fines de semana y cambios de año, y se aplica bajo el mismo bloqueo y revisión que las demás ediciones. La consulta de revisión detecta el cambio de día y actualiza los dispositivos conectados; no añade otro cron ni consultas en segundo plano con la agenda cerrada.
+
+La repetición no envía avisos automáticos. El recordatorio puntual continúa disponible para las tareas únicas. Las instrucciones se despliegan dentro de cada tarea y las tareas futuras quedan en «Programadas». No requiere migración de base, nuevos objetos Storage ni otra APK: la app Android recibe la interfaz web actualizada.
 
 ## Sincronización y dinero
 
@@ -78,7 +84,6 @@ El 10 de diciembre se comprobó por consultas de solo lectura que el sitio publi
 
 La integración con Vault pasó sus seis comprobaciones específicas y la suite completa final aprobó **128 pruebas de servidor**. La compilación y el trazado final están aprobados. Este registro corresponde a la comprobación previa a la activación expresamente autorizada, detallada abajo.
 
-
 ### Activación autorizada en Supabase
 
 Tras la confirmación expresa del propietario se aplicó la migración 021 en `sergod_store`, se vinculó el ID de su cuenta existente y se preparó el bucket privado `agenda-private`. Las claves VAPID quedaron cifradas en Vault del mismo Supabase; `anon` y `authenticated` no tienen acceso a su vista descifrada. La contraseña de la cuenta y la conciliación comercial se conservaron. No se creó otro proyecto ni se modificó la configuración de Flow.
@@ -86,7 +91,6 @@ Tras la confirmación expresa del propietario se aplicó la migración 021 en `s
 Se verificó un ciclo real de subida, lectura privada y eliminación de una imagen de prueba. La URL pública no permitió verla y el objeto y su registro de prueba se eliminaron. No se ejecutaron cobros ni se enviaron avisos a dispositivos reales. Los detalles de comprobación y el estado previo están en `.data/agenda-production/`, excluidos de Git.
 
 Storage devuelve `HTTP 400` con `NoSuchBucket` y `statusCode: 404` cuando falta un depósito. Se adaptó esta respuesta, conservando el rechazo de errores de autenticación y depósitos públicos. Las 28 pruebas específicas finales de agenda y avisos están aprobadas, incluidas dos pruebas nuevas de Storage.
-
 
 ### Publicación verificada
 

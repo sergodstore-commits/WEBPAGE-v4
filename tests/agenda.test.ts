@@ -371,6 +371,47 @@ test('Agenda privada: permisos, dinero, fotos y recordatorios en PostgreSQL real
     assert.equal(response.status, 403);
   });
   await t.test(
+    'Rutinas se renuevan una vez bajo concurrencia y conservan la agenda y el dinero',
+    async () => {
+      const today = agendaToday(),
+        yesterday = agendaAddDays(today, -1);
+      await send({
+        type: 'task.save',
+        value: {
+          title: 'Rutina diaria de prueba',
+          due_on: today,
+          repeat_days: [1, 2, 3, 4, 5, 6, 7],
+        },
+      });
+      await send({ type: 'task.save', value: { title: 'Tarea única vencida', due_on: yesterday } });
+      const before = await agenda.agendaState(owner);
+      const { revision, movements, ...data } = structuredClone(before);
+      const daily = data.tasks.find((task) => task.title === 'Rutina diaria de prueba')!;
+      daily.due_on = yesterday;
+      daily.done = true;
+      await db.query(
+        'UPDATE agenda_state SET data=$2::jsonb,revision=revision+1 WHERE owner_id=$1',
+        [owner.id, JSON.stringify(data)],
+      );
+      const revisions = await Promise.all([
+        agenda.agendaRevision(owner),
+        agenda.agendaRevision(owner),
+      ]);
+      assert.deepEqual(revisions, [revision + 2, revision + 2]);
+      const after = await agenda.agendaState(owner);
+      assert.equal(after.tasks.length, before.tasks.length);
+      assert.equal(after.tasks.find((task) => task.id === daily.id)?.due_on, today);
+      assert.equal(after.tasks.find((task) => task.id === daily.id)?.done, false);
+      assert.equal(
+        after.tasks.find((task) => task.title === 'Tarea única vencida')?.due_on,
+        yesterday,
+      );
+      for (const key of ['events', 'payments', 'wallet', 'templates', 'movements'] as const)
+        assert.deepEqual(after[key], before[key]);
+      assert.equal(await agenda.agendaRevision(owner), revision + 2);
+    },
+  );
+  await t.test(
     'Limpieza no borra fotos aún referenciadas; eliminar retira referencias',
     async () => {
       await db.query("UPDATE agenda_photos SET created_at=now()-interval '2 days' WHERE id=$1", [

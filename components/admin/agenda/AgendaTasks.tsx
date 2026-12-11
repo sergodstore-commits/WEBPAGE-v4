@@ -6,6 +6,7 @@ import {
   agendaCategories,
   agendaDayLabel,
   agendaToday,
+  agendaTaskRepeatLabel,
   eventAnnouncement,
   paymentMissing,
   type AgendaTask,
@@ -34,17 +35,30 @@ export function AgendaTasks({
   onTab: (tab: string) => void;
 }) {
   const [edit, setEditValue] = useState<AgendaTask | true | null>(null),
+    [repeatMode, setRepeatMode] = useState('none'),
+    [repeatDays, setRepeatDays] = useState<number[]>([]),
     today = agendaToday(),
     until = agendaAddDays(today, 6);
   const editRevision = useRef(data.revision);
   function setEdit(next: AgendaTask | true | null) {
-    if (next && !edit) editRevision.current = data.revision;
+    if (next && !edit) {
+      editRevision.current = data.revision;
+      const days = next !== true ? next.repeat_days || [] : [];
+      setRepeatDays(days);
+      setRepeatMode(days.length === 7 ? 'daily' : days.length ? 'selected' : 'none');
+    }
     setEditValue(next);
   }
   const pending = data.tasks
     .filter((t) => !t.done)
-    .sort((a, b) => (a.due_on || '9999').localeCompare(b.due_on || '9999'));
+    .sort(
+      (a, b) =>
+        (a.due_on || '9999').localeCompare(b.due_on || '9999') ||
+        a.title.localeCompare(b.title, 'es'),
+    );
   const complete = data.tasks.filter((t) => t.done);
+  const upcoming = pending.filter((task) => task.due_on && task.due_on > today);
+  const current = pending.filter((task) => !task.due_on || task.due_on <= today);
   const events = data.events
     .filter((e) => e.status !== 'cancelled' && e.start_day <= until && e.end_day >= today)
     .sort(
@@ -70,7 +84,14 @@ export function AgendaTasks({
           <p className={t.due_on && t.due_on < today && !t.done ? s.urgent : ''}>
             {t.due_on ? agendaDayLabel(t.due_on, { day: 'numeric', month: 'long' }) : 'Sin fecha'}
             {t.remind_at ? ' · Con recordatorio' : ''}
+            {t.repeat_days?.length ? ` · ${agendaTaskRepeatLabel(t.repeat_days)}` : ''}
           </p>
+          {t.notes && (
+            <details>
+              <summary>Ver instrucciones</summary>
+              <p style={{ whiteSpace: 'pre-wrap' }}>{t.notes}</p>
+            </details>
+          )}
         </div>
         <div className={s.rowActions}>
           {!t.done && (
@@ -117,10 +138,16 @@ export function AgendaTasks({
               Nueva tarea
             </button>
           </div>
-          {pending.length ? (
-            pending.map(taskRow)
+          {current.length ? (
+            current.map(taskRow)
           ) : (
             <p className={s.empty}>Todo al día. Anota lo próximo que quieras resolver.</p>
+          )}
+          {upcoming.length > 0 && (
+            <details className={s.history}>
+              <summary>Programadas ({upcoming.length})</summary>
+              {upcoming.map(taskRow)}
+            </details>
           )}
           {complete.length > 0 && (
             <details className={s.history}>
@@ -194,8 +221,10 @@ export function AgendaTasks({
             revision={editRevision.current}
             busy={busy}
             close={() => setEdit(null)}
-            save={(f, expectedRevision) =>
-              send(
+            save={(f, expectedRevision) => {
+              if (repeatMode === 'selected' && !repeatDays.length)
+                throw Error('Selecciona al menos un día para repetir la tarea.');
+              return send(
                 {
                   type: 'task.save',
                   value: {
@@ -203,19 +232,73 @@ export function AgendaTasks({
                     title: text(f, 'title'),
                     due_on: text(f, 'due_on') || null,
                     remind_at: reminder(f),
+                    notes: text(f, 'notes'),
+                    repeat_days:
+                      repeatMode === 'daily'
+                        ? [1, 2, 3, 4, 5, 6, 7]
+                        : repeatMode === 'selected'
+                          ? repeatDays
+                          : [],
                   },
                 },
                 expectedRevision,
-              )
-            }
+              );
+            }}
           >
             <Field label="Tarea">
               <input name="title" required maxLength={180} defaultValue={value?.title} />
             </Field>
-            <Field label="Fecha (opcional)">
-              <input name="due_on" type="date" defaultValue={value?.due_on || ''} />
+            <Field label={repeatMode === 'none' ? 'Fecha (opcional)' : 'Primera fecha'}>
+              <input
+                name="due_on"
+                type="date"
+                required={repeatMode !== 'none'}
+                defaultValue={value?.due_on || today}
+              />
             </Field>
-            <ReminderField value={value?.remind_at} />
+            <Field label="Repetición">
+              <select value={repeatMode} onChange={(e) => setRepeatMode(e.target.value)}>
+                <option value="none">No se repite</option>
+                <option value="daily">Todos los días</option>
+                <option value="selected">Días de la semana</option>
+              </select>
+            </Field>
+            {repeatMode === 'selected' && (
+              <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+                <legend>Días para repetir</legend>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 10 }}>
+                  {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((label, index) => (
+                    <label key={label} className={s.check}>
+                      <input
+                        type="checkbox"
+                        checked={repeatDays.includes(index + 1)}
+                        onChange={(e) =>
+                          setRepeatDays((days) =>
+                            e.target.checked
+                              ? [...days, index + 1]
+                              : days.filter((day) => day !== index + 1),
+                          )
+                        }
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+                {!repeatDays.length && <p className={s.fieldHint}>Selecciona al menos un día.</p>}
+              </fieldset>
+            )}
+            <Field label="Instrucciones (opcional)">
+              <textarea name="notes" maxLength={3000} defaultValue={value?.notes || ''} />
+            </Field>
+            {repeatMode === 'none' ? (
+              <ReminderField value={value?.remind_at} />
+            ) : (
+              <p className={s.fieldHint}>
+                Se renueva en su próximo día programado, aunque no la hayas completado. Mantiene una
+                sola tarea, sin acumular pendientes de días anteriores. Esta repetición no envía
+                avisos automáticos.
+              </p>
+            )}
           </AgendaForm>
         </Modal>
       )}

@@ -64,6 +64,55 @@ test('Agenda: tareas se sincronizan entre dispositivos sin recargar', async ({ p
   await expect(page.getByText(/Completadas/)).toBeVisible({ timeout: 30000 });
   await context.close();
 });
+test('Agenda: rutinas con instrucciones, días seleccionados y formulario móvil', async ({
+  page,
+}, info) => {
+  await open(page);
+  const title = 'Rutina de piscina ' + Date.now();
+  await page.getByRole('button', { name: 'Nueva tarea', exact: true }).click();
+  await page.getByLabel('Tarea', { exact: true }).fill(title);
+  await page.getByLabel('Repetición', { exact: true }).selectOption('selected');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
+    'Selecciona al menos un día',
+  );
+  await page.getByRole('checkbox', { name: 'Lun', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Jue', exact: true }).check();
+  await page
+    .getByLabel('Instrucciones (opcional)', { exact: true })
+    .fill('Contar pastillas y reactivos; comprar según consumo real.');
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    ).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: info.outputPath(`rutina-formulario-${width}.png`) });
+  }
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const state = await (await page.request.get('/api/admin/agenda/state')).json();
+  const task = state.tasks.find((item: any) => item.title === title);
+  expect(task.repeat_days).toEqual([1, 4]);
+  expect(task.notes).toContain('Contar pastillas');
+  const programmed = page
+    .locator('details')
+    .filter({ has: page.locator('summary').filter({ hasText: /^Programadas/ }) })
+    .first();
+  if (task.due_on > agendaToday()) await programmed.locator('summary').first().click();
+  await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Editar ' + title, exact: true }).click();
+  await expect(page.getByLabel('Repetición', { exact: true })).toHaveValue('selected');
+  await expect(page.getByRole('checkbox', { name: 'Lun', exact: true })).toBeChecked();
+  await page.getByLabel('Repetición', { exact: true }).selectOption('daily');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(
+    (await (await page.request.get('/api/admin/agenda/state')).json()).tasks.find(
+      (item: any) => item.title === title,
+    ).repeat_days,
+  ).toHaveLength(7);
+});
+
 test('Agenda: reservas de varios días, calendario y adaptación móvil', async ({ page }, info) => {
   await open(page);
   await page.getByRole('tab', { name: 'Calendario', exact: true }).click();

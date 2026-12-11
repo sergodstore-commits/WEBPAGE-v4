@@ -7,6 +7,7 @@ import {
   agendaToday,
   initialPoolMessage,
   nextPaymentMonth,
+  nextAgendaTaskDay,
   validAgendaDay,
   type AgendaData,
   type AgendaEvent,
@@ -20,6 +21,12 @@ const task = z
     title: z.string().trim().min(1).max(180),
     due_on: day.nullable().default(null),
     remind_at: reminder,
+    notes: z.string().max(3000).optional(),
+    repeat_days: z
+      .array(z.number().int().min(1).max(7))
+      .max(7)
+      .refine((days) => new Set(days).size === days.length, 'Hay días repetidos.')
+      .optional(),
   })
   .strict();
 const event = z
@@ -134,9 +141,24 @@ export function applyAgendaCommand(
   switch (command.type) {
     case 'task.save': {
       const old = command.value.id ? find(data.tasks, command.value.id) : null;
+      const days = command.value.repeat_days ?? old?.repeat_days ?? [];
+      if (days.length && !command.value.due_on)
+        fail(400, 'Indica la primera fecha de la tarea repetida.');
+      if (days.length && command.value.remind_at)
+        fail(400, 'Las tareas repetidas se renuevan en la agenda; no admiten un aviso único.');
+      const due = days.length
+        ? nextAgendaTaskDay(command.value.due_on!, days)
+        : command.value.due_on;
       replace(
         data.tasks,
-        { ...command.value, id: old?.id || uuid(), done: old?.done || false },
+        {
+          ...command.value,
+          notes: command.value.notes ?? old?.notes ?? '',
+          repeat_days: [...days].sort((a, b) => a - b),
+          due_on: due,
+          id: old?.id || uuid(),
+          done: old?.due_on === due ? old.done : false,
+        },
         old?.id,
       );
       break;
@@ -146,7 +168,8 @@ export function applyAgendaCommand(
       break;
     case 'task.tomorrow': {
       const t = find(data.tasks, command.id);
-      t.due_on = agendaAddDays(agendaToday(now), 1);
+      const tomorrow = agendaAddDays(agendaToday(now), 1);
+      t.due_on = t.repeat_days?.length ? nextAgendaTaskDay(tomorrow, t.repeat_days) : tomorrow;
       t.remind_at = null;
       break;
     }
