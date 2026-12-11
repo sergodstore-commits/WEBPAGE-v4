@@ -728,7 +728,7 @@ function AuthForms({ refreshUser }: { refreshUser: () => Promise<void> }) {
           {mode === 'login'
             ? 'Qué bueno verte de nuevo'
             : mode === 'register'
-              ? 'Bienvenido a la comunidad'
+              ? 'Bienvenido a SERGOD STORE'
               : 'Recupera tu contraseña'}
         </h2>
         <p>

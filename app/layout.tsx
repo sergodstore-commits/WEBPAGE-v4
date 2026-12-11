@@ -18,9 +18,12 @@ const barlow = localFont({
   display: 'swap',
 });
 export const metadata: Metadata = {
-  title: { default: 'SERGOD STORE · Cartas y comunidad en Copiapó', template: '%s · SERGOD STORE' },
+  title: {
+    default: 'SERGOD STORE · Cartas y accesorios en Copiapó',
+    template: '%s · SERGOD STORE',
+  },
   description:
-    'Tienda de cartas coleccionables en Copiapó, Chile. Catálogo, preventas, noticias, comunidad y torneos.',
+    'Tienda de cartas coleccionables en Copiapó, Chile. Cartas, accesorios, preventas y compras con retiro en tienda o envío.',
   icons: {
     icon: [
       { url: '/brand/favicon-32.png', sizes: '32x32', type: 'image/png' },

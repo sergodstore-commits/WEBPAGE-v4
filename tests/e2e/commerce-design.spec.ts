@@ -17,7 +17,7 @@ const product: Product = {
   stock: 5,
   reserved: 0,
   available: 5,
-  images: ['/art/hero/yugioh-front.webp'],
+  images: ['/brand/sergod-logo.webp'],
   catalog_group: '',
   catalog_name: '',
   brand: 'Konami',

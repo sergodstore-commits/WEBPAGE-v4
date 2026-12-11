@@ -7,3 +7,8 @@ s
 .next-build
 test-results
 playwright-report
+
+ij/
+output/
+.agents/
+.codex/

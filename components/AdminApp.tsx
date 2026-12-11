@@ -1,7 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
+const AgendaApp = dynamic(() => import('./admin/agenda/AgendaApp'), {
+  loading: () => <p role="status">Abriendo agenda…</p>,
+});
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowLeft,
@@ -12,7 +16,6 @@ import {
   CreditCard,
   ExternalLink,
   ImagePlus,
-  Newspaper,
   Package,
   Plus,
   Search,
@@ -20,17 +23,14 @@ import {
   Store,
   Trash2,
   Truck,
+  Users,
   X,
 } from 'lucide-react';
 import { api, date, deliveryLabels, money, paymentLabels, price } from '@/lib/client';
-import { chileLocal } from '@/lib/tournament-schedule';
-import type { Carrier, Dashboard, Order, Post, Product, Settings, User } from '@/lib/types';
+import type { Carrier, Dashboard, Order, Product, Settings, User } from '@/lib/types';
 import './admin.css';
 import './admin/AdminTheme.css';
 import { AdminShell } from './admin/AdminShell';
-import { YouTubeIntegrations, YouTubeTransmissions } from './admin/YouTubeAdmin';
-import { LeagueAdmin } from './admin/LeagueAdmin';
-import { InstagramNewsPage } from './admin/InstagramAdmin';
 import { PosBrowse } from './admin/PosBrowse';
 import {
   posTicketCapacity,
@@ -49,9 +49,6 @@ const productStatus: Record<string, string> = {
 const kindLabel: Record<string, string> = {
   store: 'Tienda',
   preorder: 'Preventa',
-  news: 'Noticia',
-  community: 'Comunidad',
-  tournament: 'Torneo',
 };
 function errorText(error: unknown) {
   return error instanceof Error
@@ -151,16 +148,26 @@ function Field({ label, children, hint }: { label: string; children: ReactNode; 
 
 export default function AdminApp() {
   const pathname = usePathname();
+  const router = useRouter(),
+    search = useSearchParams();
   const [user, setUser] = useState<User | null>(null);
   const [checking, setChecking] = useState(true);
   const [authError, setAuthError] = useState('');
-  const [working, setWorking] = useState(false);
   useEffect(() => {
     api<User | null>('/auth/me')
       .then(setUser)
       .catch((e) => setAuthError(errorText(e)))
       .finally(() => setChecking(false));
   }, []);
+  useEffect(() => {
+    if (
+      !checking &&
+      user?.role === 'admin' &&
+      pathname === '/admin' &&
+      search.get('agenda') === '1'
+    )
+      router.replace('/admin/agenda');
+  }, [checking, user, pathname, search, router]);
   if (checking)
     return (
       <div className="admin-shell admin-auth">
@@ -192,7 +199,8 @@ export default function AdminApp() {
       </div>
     );
   let screen: ReactNode;
-  if (pathname === '/admin') screen = <DashboardPage />;
+  if (pathname === '/admin/agenda') screen = <AgendaApp />;
+  else if (pathname === '/admin') screen = <DashboardPage />;
   else if (pathname === '/admin/articulos/nuevo') screen = <ProductEditor />;
   else if (pathname.startsWith('/admin/articulos/'))
     screen = <ProductEditor productId={pathname.split('/')[3]} />;
@@ -203,12 +211,6 @@ export default function AdminApp() {
     screen = <OrderPage id={pathname.split('/')[3]} />;
   else if (pathname === '/admin/pedidos') screen = <OrdersPage />;
   else if (pathname === '/admin/pos') screen = <PosPage />;
-  else if (pathname === '/admin/publicaciones') screen = <PostsPage />;
-  else if (pathname === '/admin/noticias') screen = <InstagramNewsPage onBusyChange={setWorking} />;
-  else if (pathname === '/admin/torneos') screen = <PostsPage tournaments />;
-  else if (pathname === '/admin/liga') screen = <LeagueAdmin />;
-  else if (pathname === '/admin/transmisiones') screen = <YouTubeTransmissions />;
-  else if (pathname === '/admin/integraciones') screen = <YouTubeIntegrations />;
   else if (pathname === '/admin/clientes') screen = <CustomersPage />;
   else if (pathname === '/admin/local') screen = <SettingsPage />;
   else if (pathname === '/admin/correos') screen = <MailPage />;
@@ -219,7 +221,7 @@ export default function AdminApp() {
       </Empty>
     );
   return (
-    <AdminShell user={user} pathname={pathname} working={working}>
+    <AdminShell user={user} pathname={pathname}>
       {screen}
     </AdminShell>
   );
@@ -382,11 +384,11 @@ function DashboardPage() {
               </span>
               <ChevronRight size={16} />
             </Link>
-            <Link href="/admin/noticias">
-              <Newspaper size={20} />
+            <Link href="/admin/clientes">
+              <Users size={20} />
               <span>
-                <strong>Compartir una novedad</strong>
-                <small>Fuentes, borradores y publicaciones</small>
+                <strong>Consultar clientes</strong>
+                <small>Cuentas y datos de contacto</small>
               </span>
               <ChevronRight size={16} />
             </Link>
@@ -1233,10 +1235,12 @@ function ProductEditor({ productId }: { productId?: string }) {
                   <Field label="Fecha de lanzamiento">
                     <input
                       type="date"
+                      aria-label="Fecha de lanzamiento"
+                      aria-describedby="preorder-release-date-help"
                       value={form.release_date}
                       onChange={(e) => update('release_date', e.target.value)}
                     />
-                    <span className="admin-help">
+                    <span id="preorder-release-date-help" className="admin-help">
                       Ordena las preventas por lanzamiento. Una presentación nueva sin fecha puede
                       usar la fecha del grupo si sus fechas conocidas coinciden.
                     </span>
@@ -2000,473 +2004,6 @@ function OrderPage({ id }: { id: string }) {
   );
 }
 
-const emptyPost = {
-  title: '',
-  body: '',
-  kind: 'news' as Post['kind'],
-  status: 'draft' as Post['status'],
-  image: '',
-  event_at: '',
-  event_level: 'normal' as NonNullable<Post['event_level']>,
-  location: '',
-  entry_price: '',
-  repeat_weekly: false,
-  repeat_until: '',
-  excluded_dates: [] as string[],
-  exception_parent_id: null as string | null,
-  exception_day: null as string | null,
-};
-function PostsPage({ tournaments = false }: { tournaments?: boolean }) {
-  const r = useResource<Post[]>(tournaments ? '/admin/posts?kind=tournament' : '/admin/posts');
-  const [editing, setEditing] = useState<string | null | undefined>(undefined);
-  const [form, setForm] = useState(emptyPost);
-  const [filter, setFilter] = useState('all');
-  const [notice, setNotice] = useState<Notice>(null);
-  const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const [exceptionDate, setExceptionDate] = useState('');
-  function edit(p?: Post) {
-    setEditing(p?.id || null);
-    setForm(
-      p
-        ? {
-            title: p.title,
-            body: p.body,
-            kind: p.kind,
-            status: p.status,
-            image: p.image,
-            event_at:
-              p.kind === 'tournament' && p.event_at
-                ? chileLocal(p.event_at)
-                : localDate(p.event_at),
-            event_level: p.event_level || 'normal',
-            location: p.location,
-            entry_price: p.entry_price == null ? '' : String(p.entry_price),
-            repeat_weekly: p.repeat_weekly || false,
-            repeat_until: p.repeat_until || '',
-            excluded_dates: p.excluded_dates || [],
-            exception_parent_id: p.exception_parent_id || null,
-            exception_day: p.exception_day || null,
-          }
-        : { ...emptyPost, kind: tournaments ? 'tournament' : 'news' },
-    );
-    setNotice(null);
-    setExceptionDate('');
-  }
-  function editOneDate() {
-    const parent = r.data?.find((p) => p.id === editing);
-    if (!parent || !exceptionDate) return;
-    const existing = r.data?.find(
-      (p) => p.exception_parent_id === parent.id && p.exception_day === exceptionDate,
-    );
-    if (existing) return edit(existing);
-    setEditing(null);
-    setForm({
-      ...form,
-      event_at: `${exceptionDate}T${form.event_at.slice(11)}`,
-      repeat_weekly: false,
-      repeat_until: '',
-      excluded_dates: [],
-      exception_parent_id: parent.id,
-      exception_day: exceptionDate,
-    });
-    setNotice({
-      kind: 'success',
-      text: 'Edita solo esta fecha. Al publicar, reemplazará la fecha habitual; el resto de la programación se conserva.',
-    });
-  }
-  async function save(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setNotice(null);
-    try {
-      const result = await api<Post>(editing ? `/admin/posts/${editing}` : '/admin/posts', {
-        method: editing ? 'PATCH' : 'POST',
-        body: JSON.stringify({
-          ...form,
-          event_at: form.event_at ? new Date(form.event_at).toISOString() : null,
-          event_local: form.kind === 'tournament' ? form.event_at : undefined,
-          entry_price: form.entry_price === '' ? null : Number(form.entry_price),
-          repeat_until: form.repeat_until || null,
-        }),
-      });
-      setEditing(result.id);
-      setNotice({
-        kind: 'success',
-        text:
-          result.status === 'published'
-            ? 'Publicación guardada y visible para la comunidad.'
-            : 'Publicación guardada.',
-      });
-      await r.load();
-    } catch (e) {
-      setNotice({ kind: 'error', text: errorText(e) });
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function remove(p: Post) {
-    if (!window.confirm(`¿Borrar “${p.title}”? Esta publicación dejará de estar disponible.`))
-      return;
-    try {
-      await api(`/admin/posts/${p.id}`, { method: 'DELETE' });
-      if (editing === p.id) setEditing(undefined);
-      setNotice({ kind: 'success', text: 'Publicación borrada.' });
-      await r.load();
-    } catch (e) {
-      setNotice({ kind: 'error', text: errorText(e) });
-    }
-  }
-  async function upload(file?: File) {
-    if (!file) return;
-    setUploading(true);
-    try {
-      const body = new FormData();
-      body.append('file', file);
-      const result = await api<{ url: string }>('/admin/uploads', { method: 'POST', body });
-      setForm((f) => ({ ...f, image: result.url }));
-    } catch (e) {
-      setNotice({ kind: 'error', text: errorText(e) });
-    } finally {
-      setUploading(false);
-      if (input.current) input.current.value = '';
-    }
-  }
-  const posts = (r.data || []).filter((p) => filter === 'all' || p.kind === filter);
-  return (
-    <>
-      <Heading
-        title={tournaments ? 'Torneos' : 'Publicaciones'}
-        description={
-          tournaments
-            ? 'Publica las próximas fechas de la tienda.'
-            : 'Comparte noticias, información de la comunidad y próximos torneos.'
-        }
-      >
-        <button className="admin-button" onClick={() => edit()}>
-          <Plus size={17} />
-          {tournaments ? 'Nuevo evento' : 'Nueva publicación'}
-        </button>
-      </Heading>
-      <Feedback notice={notice} />
-      {editing !== undefined && (
-        <section className="admin-card admin-card-body admin-post-editor">
-          <div className="admin-card-heading plain">
-            <h2>{editing ? 'Editar publicación' : 'Nueva publicación'}</h2>
-            <button
-              className="admin-icon-button"
-              onClick={() => setEditing(undefined)}
-              aria-label="Cerrar editor"
-            >
-              <X size={20} />
-            </button>
-          </div>
-          <form onSubmit={save}>
-            <div className="admin-form-grid">
-              <Field label="Título *">
-                <input
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  required
-                  maxLength={180}
-                />
-              </Field>
-              <Field label="Sección">
-                <select
-                  value={form.kind}
-                  disabled={tournaments}
-                  onChange={(e) => setForm({ ...form, kind: e.target.value as Post['kind'] })}
-                >
-                  <option value="news">Noticias</option>
-                  <option value="community">Comunidad</option>
-                  <option value="tournament">Torneos</option>
-                </select>
-              </Field>
-              <div className="admin-span-all">
-                <Field
-                  label={
-                    form.kind === 'tournament' ? 'Detalles del torneo (opcional)' : 'Contenido *'
-                  }
-                >
-                  <textarea
-                    rows={7}
-                    value={form.body}
-                    onChange={(e) => setForm({ ...form, body: e.target.value })}
-                    required={form.kind !== 'tournament'}
-                    placeholder="Escribe los detalles que verá la comunidad."
-                  />
-                </Field>
-              </div>
-              <Field
-                label={
-                  form.kind === 'tournament'
-                    ? 'Fecha y hora del torneo *'
-                    : 'Fecha y hora del evento (opcional)'
-                }
-              >
-                <input
-                  type="datetime-local"
-                  value={form.event_at}
-                  onChange={(e) => setForm({ ...form, event_at: e.target.value })}
-                  required={form.kind === 'tournament'}
-                />
-              </Field>
-              <Field label={form.kind === 'tournament' ? 'Lugar del torneo' : 'Lugar (opcional)'}>
-                <input
-                  value={form.location}
-                  onChange={(e) => setForm({ ...form, location: e.target.value })}
-                />
-              </Field>
-              <Field label="Estado">
-                <select
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value as Post['status'] })}
-                >
-                  <option value="draft">Borrador</option>
-                  <option value="published">Publicado</option>
-                  <option value="withdrawn">Retirado</option>
-                </select>
-              </Field>
-              {form.kind === 'tournament' && (
-                <>
-                  <Field label="Inscripción en pesos (opcional)">
-                    <input
-                      type="number"
-                      min="0"
-                      max="10000000"
-                      step="1"
-                      value={form.entry_price}
-                      placeholder="Vacío: no mostrar precio"
-                      onChange={(e) => setForm({ ...form, entry_price: e.target.value })}
-                    />
-                  </Field>
-                  <Field label="Programación">
-                    <select
-                      value={form.repeat_weekly ? 'weekly' : 'once'}
-                      disabled={!!form.exception_parent_id}
-                      onChange={(e) =>
-                        setForm({ ...form, repeat_weekly: e.target.value === 'weekly' })
-                      }
-                    >
-                      <option value="once">Solo esta fecha</option>
-                      <option value="weekly">Todas las semanas, el mismo día</option>
-                    </select>
-                  </Field>
-                  {form.repeat_weekly && (
-                    <>
-                      <Field label="Repetir hasta (opcional)">
-                        <input
-                          type="date"
-                          value={form.repeat_until}
-                          min={form.event_at.slice(0, 10)}
-                          onChange={(e) => setForm({ ...form, repeat_until: e.target.value })}
-                        />
-                      </Field>
-                      <div className="admin-span-all">
-                        <p className="admin-muted">
-                          Horario de Chile. Sin fecha de cierre, continúa cada semana. Para pausar
-                          la programación, cambia el estado a Retirado.
-                        </p>
-                        <Field label="Fecha excepcional">
-                          <input
-                            type="date"
-                            value={exceptionDate}
-                            min={form.event_at.slice(0, 10)}
-                            max={form.repeat_until || undefined}
-                            onChange={(e) => setExceptionDate(e.target.value)}
-                          />
-                        </Field>
-                        <div className="admin-actions">
-                          <button
-                            type="button"
-                            className="admin-button secondary"
-                            disabled={!exceptionDate}
-                            onClick={() =>
-                              setForm({
-                                ...form,
-                                excluded_dates: [
-                                  ...new Set([...form.excluded_dates, exceptionDate]),
-                                ],
-                              })
-                            }
-                          >
-                            Omitir esta fecha
-                          </button>
-                          {editing && (
-                            <button
-                              type="button"
-                              className="admin-button secondary"
-                              disabled={!exceptionDate || busy}
-                              onClick={editOneDate}
-                            >
-                              Editar solo esta fecha
-                            </button>
-                          )}
-                        </div>
-                        {form.excluded_dates.map((day) => (
-                          <div key={day} className="admin-actions">
-                            <span>Fecha omitida: {day.split('-').reverse().join('-')}</span>
-                            <button
-                              type="button"
-                              className="admin-button secondary"
-                              disabled={
-                                !!r.data?.some(
-                                  (p) =>
-                                    p.exception_parent_id === editing && p.exception_day === day,
-                                )
-                              }
-                              onClick={() =>
-                                setForm({
-                                  ...form,
-                                  excluded_dates: form.excluded_dates.filter((v) => v !== day),
-                                })
-                              }
-                            >
-                              Restaurar fecha habitual
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </>
-              )}
-              <div className="admin-field">
-                <span>Imagen</span>
-                <div className="admin-actions">
-                  <button
-                    type="button"
-                    className="admin-button secondary"
-                    disabled={uploading}
-                    onClick={() => input.current?.click()}
-                  >
-                    <ImagePlus size={17} />
-                    {uploading ? 'Cargando…' : 'Cargar imagen'}
-                  </button>
-                  {form.image && (
-                    <button
-                      type="button"
-                      className="admin-button secondary"
-                      onClick={() => setForm({ ...form, image: '' })}
-                    >
-                      Quitar
-                    </button>
-                  )}
-                </div>
-                <input
-                  ref={input}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="admin-sr-only"
-                  onChange={(e) => void upload(e.target.files?.[0])}
-                  aria-label="Imagen de la publicación"
-                />
-              </div>
-              {form.image && (
-                <img
-                  className="admin-post-preview"
-                  src={form.image}
-                  alt="Imagen de la publicación"
-                />
-              )}
-            </div>
-            <div className="admin-actions end">
-              <button
-                type="button"
-                className="admin-button secondary"
-                onClick={() => setEditing(undefined)}
-              >
-                Cerrar
-              </button>
-              <button className="admin-button" disabled={busy || uploading}>
-                {busy
-                  ? 'Guardando…'
-                  : form.status === 'published'
-                    ? 'Guardar y publicar'
-                    : 'Guardar publicación'}
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-      <section className="admin-card">
-        <div className="admin-toolbar">
-          <select
-            aria-label="Filtrar publicaciones"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">Todas las secciones</option>
-            <option value="news">Noticias</option>
-            <option value="community">Comunidad</option>
-            <option value="tournament">Torneos</option>
-          </select>
-          <span className="admin-count">{posts.length} publicaciones</span>
-        </div>
-        {r.loading ? (
-          <Loading />
-        ) : r.error ? (
-          <Loading error={r.error} retry={r.load} />
-        ) : posts.length ? (
-          <div className="admin-table-scroll">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Publicación</th>
-                  <th>Sección</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {posts.map((p) => (
-                  <tr key={p.id}>
-                    <td>
-                      <strong>{p.title}</strong>
-                      <small className="admin-muted">{date(p.event_at || p.created_at)}</small>
-                      {p.repeat_weekly && (
-                        <small className="admin-muted">
-                          Cada semana ·{' '}
-                          {p.repeat_until ? `hasta ${p.repeat_until}` : 'sin fecha de cierre'}
-                        </small>
-                      )}
-                      {p.exception_day && (
-                        <small className="admin-muted">Excepción del {p.exception_day}</small>
-                      )}
-                    </td>
-                    <td>{kindLabel[p.kind]}</td>
-                    <td>
-                      <Tag good={p.status === 'published'}>{productStatus[p.status]}</Tag>
-                    </td>
-                    <td>
-                      <div className="admin-row-actions">
-                        <button onClick={() => edit(p)}>Editar</button>
-                        {p.status === 'published' && (
-                          <Link href={`/publicacion/${p.slug}`} target="_blank">
-                            Ver <ExternalLink size={13} />
-                          </Link>
-                        )}
-                        <button onClick={() => void remove(p)} aria-label={`Borrar ${p.title}`}>
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <Empty title="Aún no hay publicaciones">
-            La página de inicio mostrará la información que publiques aquí.
-          </Empty>
-        )}
-      </section>
-    </>
-  );
-}
-
 function CustomersPage() {
   const r = useResource<User[]>('/admin/customers');
   const [query, setQuery] = useState('');
@@ -2478,7 +2015,7 @@ function CustomersPage() {
     <>
       <Heading
         title="Clientes"
-        description="Consulta los datos de las cuentas y sus identificadores para torneos."
+        description="Consulta las cuentas y los datos de contacto de tus clientes."
       />
       <section className="admin-card">
         <div className="admin-toolbar">

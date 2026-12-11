@@ -1,5 +1,4 @@
 export type Product = {
-  edition_guide?: { name: string; url: string; code?: string; presentation?: string };
   id: string;
   name: string;
   slug: string;
@@ -45,27 +44,6 @@ export type User = {
   address: Record<string, string>;
   created_at: string;
 };
-export type Post = {
-  id: string;
-  slug: string;
-  kind: 'news' | 'community' | 'tournament';
-  title: string;
-  body: string;
-  image: string;
-  event_at: string | null;
-  event_level?: 'normal' | 'featured' | 'major';
-  entry_price?: number | null;
-  repeat_weekly?: boolean;
-  repeat_until?: string | null;
-  excluded_dates?: string[];
-  exception_parent_id?: string | null;
-  exception_day?: string | null;
-  series_id?: string;
-  location: string;
-  status: 'draft' | 'published' | 'withdrawn';
-  created_at: string;
-  updated_at: string;
-};
 export type Carrier = {
   id: string;
   name: string;
@@ -73,40 +51,6 @@ export type Carrier = {
   mode: 'address' | 'agency';
   collect: boolean;
   price: number;
-};
-export type TwitchVideo = {
-  id: string;
-  video_id: string;
-  channel: string;
-  title: string;
-  recorded_at: string;
-  twitch_thumbnail: string;
-  custom_thumbnail: string;
-  tournament_id: string | null;
-  status?: 'draft' | 'published' | 'withdrawn';
-};
-export type YouTubeVideo = {
-  id: string;
-  video_id: string;
-  title: string;
-  recorded_at: string;
-  youtube_thumbnail: string;
-  custom_thumbnail: string;
-  tournament_id: string | null;
-  status?: 'draft' | 'published' | 'withdrawn';
-};
-export type TournamentMedia = {
-  provider: 'youtube';
-  channel_url: string;
-  live: {
-    enabled: boolean;
-    video_id: string;
-    title: string;
-    stage: 'scheduled' | 'live';
-    tournament_id: string | null;
-  } | null;
-  videos: YouTubeVideo[];
-  total: number;
 };
 export type Settings = {
   payment_mode?: 'disabled' | 'sandbox' | 'production';

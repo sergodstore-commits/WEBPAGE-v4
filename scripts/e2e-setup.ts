@@ -2,6 +2,7 @@ import path from 'node:path';
 import { getDb, closeDb, dataDir } from '../lib/server/db';
 import { passwordHash } from '../lib/server/auth';
 import { uuid } from '../lib/server/core';
+import { bindAgendaOwner } from '../lib/server/agenda';
 
 async function setup() {
   const expected = path.resolve('.data/e2e');
@@ -14,6 +15,7 @@ async function setup() {
   // tournament and news journeys their own isolated admins without weakening real limits.
   for (const email of [
     'e2e@example.test',
+    'e2e-agenda-owner@example.test',
     'e2e-tournaments@example.test',
     'e2e-news@example.test',
   ]) {
@@ -24,6 +26,10 @@ async function setup() {
       [uuid(), email, password],
     );
   }
+  await bindAgendaOwner('e2e-agenda-owner@example.test');
+  await db.query(
+    "DELETE FROM rate_limits WHERE key='login:e2e-agenda-owner@example.test' OR key LIKE 'agenda:%'",
+  );
   await db.query(
     "DELETE FROM rate_limits WHERE key IN ('login:e2e@example.test', 'login:e2e-tournaments@example.test', 'login:e2e-news@example.test') OR key LIKE 'auth-ip:%'",
   );

@@ -7,8 +7,8 @@ import { expectReadable } from './helpers/readability';
 const family = 'Edición de prueba de Yu-Gi-Oh!';
 const group = 'shop-design-yugioh';
 const now = '2026-10-03T12:00:00.000Z';
-const front = '/art/hero/yugioh-front.webp';
-const back = '/art/hero/yugioh-back.webp';
+const front = '/brand/sergod-logo.webp';
+const back = '/brand/sergod-logo.webp';
 
 function product(id: string, override: Partial<Product> = {}): Product {
   return {
@@ -95,7 +95,7 @@ const mitos = product('shop-mitos', {
   catalog_name: '',
   brand: 'Fénix',
   price: 2500,
-  images: ['/art/hero/mitos-front.webp'],
+  images: ['/brand/sergod-logo.webp'],
   stock: 0,
   available: 0,
 });
@@ -169,17 +169,12 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
-test('Tienda: banner estático sin efectos ni control de animación', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/tienda');
-  const banner = page.locator('[data-section-header="store"]');
-  await expect(banner.locator('[data-banner-art] img')).toBeVisible();
-  await expect(banner.locator('svg')).toHaveCount(0);
-  await expect(page.locator('[data-store-banner-motion], [data-store-banner-effects]')).toHaveCount(
-    0,
-  );
-  await expect(banner.getByRole('button')).toHaveCount(0);
-  expect(await banner.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(
+test('Portada: catálogo directo, buscador y tarjetas sin banner grande', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Tienda', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Buscar artículos' })).toBeVisible();
+  await expect(page.locator('.store-product-card').first()).toBeVisible();
+  await expect(page.locator('[data-section-header], [data-hero], [data-banner-art]')).toHaveCount(
     0,
   );
 });
@@ -434,7 +429,7 @@ test('Vista rápida móvil y escritorio: variante agotada, precio actualizado y 
 });
 
 test('Lanzamientos: fecha original primero y artículos sin fecha al final', async ({ page }) => {
-  await page.route('**/api/products?**', (route) =>
+  await page.route('**/api/products*', (route) =>
     route.fulfill({
       json: [
         product('sin-fecha', { name: 'Sin fecha', created_at: '2026-12-01T00:00:00Z' }),

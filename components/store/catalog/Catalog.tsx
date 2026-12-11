@@ -39,7 +39,6 @@ import {
 } from '../shared';
 import { ProductCard } from './ProductCard';
 import { QuickProduct } from '../product/ProductDetail';
-import { SectionHeader } from '../SectionHeader';
 import styles from './Catalog.module.css';
 
 type Filters = {
@@ -104,11 +103,11 @@ function readPage(query: URLSearchParams) {
   const value = Number(query.get('pagina'));
   return Number.isSafeInteger(value) && value > 0 ? value : 1;
 }
-export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToCart }) {
+export function Catalog({ add }: { add: AddToCart }) {
   const query = useSearchParams();
-  const preorder = kind === 'preorder';
+  const preorder = query.get('tipo') === 'preventa';
   const queryString = query.toString();
-  const products = useRemote<Product[]>(`/products?kind=${kind}`),
+  const products = useRemote<Product[]>('/products'),
     [filters, setFilters] = useState<Filters>(() =>
       readFilters(new URLSearchParams(queryString), preorder),
     ),
@@ -116,6 +115,25 @@ export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToC
     [mobile, setMobile] = useState(false),
     [filtersOpen, setFiltersOpen] = useState(false),
     [quickProduct, setQuickProduct] = useState<Product | null>(null);
+  const catalogProducts = useMemo(
+    () => (products.data || []).filter((p) => !preorder || p.kind === 'preorder'),
+    [products.data, preorder],
+  );
+  const hasActivePreorders = (products.data || []).some(
+    (p) => p.kind === 'preorder' && !availability(p),
+  );
+  function chooseType(onlyPreorders: boolean) {
+    const params = new URLSearchParams(window.location.search);
+    if (onlyPreorders) params.set('tipo', 'preventa');
+    else params.delete('tipo');
+    params.delete('pagina');
+    params.delete('orden');
+    window.history.replaceState(
+      null,
+      '',
+      window.location.pathname + (params.size ? '?' + params : ''),
+    );
+  }
   const {
     section,
     presentation,
@@ -180,11 +198,11 @@ export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToC
   const setAvailable = (value: boolean) => updateFilters({ available: value });
   const clearFilters = () => updateFilters({ ...emptyFilters, sort });
   const sectionProducts = useMemo(
-    () => (products.data || []).filter((p) => matchesCatalogSection(p, section)),
-    [products.data, section],
+    () => catalogProducts.filter((p) => matchesCatalogSection(p, section)),
+    [catalogProducts, section],
   );
   function chooseSection(next: CatalogSection) {
-    const list = (products.data || []).filter((p) => matchesCatalogSection(p, next));
+    const list = catalogProducts.filter((p) => matchesCatalogSection(p, next));
     updateFilters({
       section: next,
       presentation: list.some((p) => catalogPresentation(p) === presentation) ? presentation : '',
@@ -236,7 +254,7 @@ export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToC
   ].filter((item): item is { name: string; clear: () => void } => Boolean(item));
   const visible = useMemo(() => {
     const q = search.toLocaleLowerCase('es').trim();
-    const matches = (products.data || []).filter(
+    const matches = catalogProducts.filter(
       (p) =>
         matchesCatalogSection(p, section) &&
         (!presentation || catalogPresentation(p) === presentation) &&
@@ -265,7 +283,7 @@ export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToC
               ),
     );
   }, [
-    products.data,
+    catalogProducts,
     section,
     presentation,
     search,
@@ -284,14 +302,23 @@ export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToC
     <div
       className={`store-page ${styles.catalog} ${preorder ? styles.preorderCatalog : styles.shopCatalog}`}
     >
-      <SectionHeader
-        section={preorder ? 'preorder' : 'store'}
-        title={preorder ? 'Preventas' : 'Tienda'}
-        images={(products.data || [])
-          .filter((p) => p.status === 'published')
-          .flatMap((p) => p.images.slice(0, 1))
-          .slice(0, 2)}
-      />
+      <header className={styles.catalogHeading}>
+        <div>
+          <p className="store-eyebrow">SERGOD STORE · COPIAPÓ</p>
+          <h1>{preorder ? 'Preventas' : 'Tienda'}</h1>
+          <p>Encuentra tu próxima edición y los accesorios para tu colección.</p>
+        </div>
+        {(hasActivePreorders || preorder) && (
+          <nav className={styles.saleTypes} aria-label="Tipo de compra">
+            <button type="button" aria-pressed={!preorder} onClick={() => chooseType(false)}>
+              Todo el catálogo
+            </button>
+            <button type="button" aria-pressed={preorder} onClick={() => chooseType(true)}>
+              <CalendarDays size={16} aria-hidden="true" /> Preventas
+            </button>
+          </nav>
+        )}
+      </header>
       {preorder && (
         <p className={styles.preorderNote}>
           <CalendarDays size={16} aria-hidden="true" /> Apertura y cierre indican cuándo puedes
@@ -489,11 +516,9 @@ export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToC
               )}
               <div className="store-filter-note">
                 <Package size={23} />
-                <strong>
-                  {kind === 'preorder' ? 'Reserva con tranquilidad' : 'Stock de la tienda'}
-                </strong>
+                <strong>{preorder ? 'Reserva con tranquilidad' : 'Stock de la tienda'}</strong>
                 <p>
-                  {kind === 'preorder'
+                  {preorder
                     ? 'Revisa las condiciones de cada preventa. Los cupos se confirman al aprobarse el pago.'
                     : 'La disponibilidad se comparte con las ventas del local y se comprueba al comprar.'}
                 </p>
@@ -536,6 +561,7 @@ export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToC
                   add={add}
                   quickView={setQuickProduct}
                   catalogStyle
+                  compactPreorder={!preorder}
                 />
               ))}
             </div>
@@ -548,7 +574,7 @@ export function Catalog({ kind, add }: { kind: 'store' | 'preorder'; add: AddToC
                     : 'Sin artículos en este grupo'
                   : products.data?.length
                     ? 'No encontramos coincidencias'
-                    : kind === 'store'
+                    : !preorder
                       ? 'Aún no hay artículos publicados'
                       : 'Aún no hay preventas publicadas'
               }

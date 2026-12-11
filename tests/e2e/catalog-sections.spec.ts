@@ -29,7 +29,7 @@ const fixture = (
   available: 2,
   kind: 'store',
   status: 'published',
-  images: ['/art/hero/yugioh-front.webp'],
+  images: ['/brand/sergod-logo.webp'],
   opens_at: new Date(Date.now() - 86400000).toISOString(),
   closes_at: new Date(Date.now() + 86400000).toISOString(),
   max_per_customer: 2,

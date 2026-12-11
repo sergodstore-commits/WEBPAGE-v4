@@ -165,7 +165,10 @@ test('POS: venta en efectivo, cambio, recibo persistente y stock compartido', as
   const product = await createArticle(page, 'store', label, 7);
   await page.goto('/admin/pos');
   await page.getByLabel('Buscar artículos para venta').fill(product.sku);
-  await page.getByRole('button', { name: new RegExp(label) }).click();
+  await page
+    .getByRole('article', { name: label, exact: true })
+    .getByRole('button', { name: 'Agregar al ticket', exact: true })
+    .click();
   await page.getByLabel(`Cantidad de ${label}`, { exact: true }).fill('2');
   await page.getByLabel('Dinero recibido (CLP)').fill('30000');
   await page.getByLabel('Nombre del cliente (opcional)').fill('Cliente presencial de prueba');
@@ -301,77 +304,6 @@ test('Configuración: guardar datos reales de prueba y transportista por pagar',
   ).toBeTruthy();
 });
 
-test('Publicaciones: noticias, comunidad y torneos se guardan, publican, editan y retiran', async ({
-  page,
-  browser,
-}, testInfo) => {
-  test.setTimeout(180_000);
-  await loginAdmin(page);
-  const visitor = await browser.newContext({ baseURL: origin });
-  const publicPage = await visitor.newPage();
-  for (const kind of ['news', 'community', 'tournament']) {
-    const title = `Publicación ${kind} E2E ${Date.now()}`;
-    await page.goto('/admin/publicaciones');
-    await page.getByRole('button', { name: 'Nueva publicación', exact: true }).click();
-    await page.getByLabel('Título *', { exact: true }).fill(title);
-    await page.getByRole('combobox', { name: 'Sección', exact: true }).selectOption(kind);
-    await page
-      .getByLabel(kind === 'tournament' ? 'Detalles del torneo (opcional)' : 'Contenido *', {
-        exact: true,
-      })
-      .fill('Contenido de prueba publicado desde el formulario administrativo.');
-    if (kind === 'tournament') {
-      await page
-        .getByLabel('Fecha y hora del torneo *')
-        .fill(datetimeInput(Date.now() + 3 * 86_400_000));
-      await page.getByLabel('Lugar del torneo', { exact: true }).fill('Local de prueba en Copiapó');
-    }
-    await page.getByLabel('Imagen de la publicación').setInputFiles(await testImage());
-    await expect(page.locator('.admin-post-preview')).toBeVisible();
-    await page.getByRole('combobox', { name: 'Estado', exact: true }).selectOption('published');
-    await page.getByRole('button', { name: 'Guardar y publicar', exact: true }).click();
-    await expect(page.locator('.admin-feedback.success')).toContainText(
-      'visible para la comunidad',
-    );
-    const posts = (await (await publicPage.request.get(`/api/posts?kind=${kind}`)).json()) as {
-      id: string;
-      slug: string;
-      title: string;
-      event_level?: string;
-    }[];
-    const post = posts.find((p) => p.title === title);
-    expect(post).toBeTruthy();
-    await publicPage.goto(`/publicacion/${post!.slug}`);
-    await expect(publicPage.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    await publicPage.reload();
-    await expect(publicPage.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    if (kind === 'tournament') {
-      await publicPage.screenshot({
-        path: testInfo.outputPath('torneo-publicado.png'),
-        fullPage: true,
-      });
-    }
-    const changed = title + ' editado';
-    await page.getByLabel('Título *', { exact: true }).fill(changed);
-    await page.getByRole('button', { name: 'Guardar y publicar', exact: true }).click();
-    await expect(page.locator('.admin-feedback.success')).toContainText(
-      'visible para la comunidad',
-    );
-    await publicPage.reload();
-    await expect(publicPage.getByRole('heading', { name: changed, exact: true })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Estado', exact: true }).selectOption('withdrawn');
-    await page.getByRole('button', { name: 'Guardar publicación', exact: true }).click();
-    await expect(page.locator('.admin-feedback.success')).toContainText('Publicación guardada');
-    expect((await publicPage.request.get(`/api/posts/${post!.slug}`)).status()).toBe(404);
-    page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: `Borrar ${changed}`, exact: true }).click();
-    await expect(page.locator('.admin-feedback.success')).toContainText('Publicación borrada');
-    await page.reload();
-    await expect(page.getByRole('row').filter({ hasText: changed })).toHaveCount(0);
-  }
-  await visitor.close();
-});
-
 test('Escritorio y celular: rutas públicas y panel sin desbordamiento horizontal', async ({
   page,
 }, testInfo) => {
@@ -381,9 +313,6 @@ test('Escritorio y celular: rutas públicas y panel sin desbordamiento horizonta
     '/',
     '/tienda',
     '/preventas',
-    '/comunidad',
-    '/noticias',
-    '/torneos',
     '/cuenta',
     '/carrito',
     '/admin',
@@ -393,12 +322,6 @@ test('Escritorio y celular: rutas públicas y panel sin desbordamiento horizonta
     '/admin/preventas',
     '/admin/pedidos',
     '/admin/pos',
-    '/admin/publicaciones',
-    '/admin/noticias',
-    '/admin/torneos',
-    '/admin/liga',
-    '/admin/transmisiones',
-    '/admin/integraciones',
     '/admin/clientes',
     '/admin/local',
   ];

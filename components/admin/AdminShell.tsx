@@ -1,29 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  CalendarDays,
   ChevronRight,
   ClipboardList,
-  BookOpen,
   CreditCard,
   ExternalLink,
   LayoutDashboard,
   Menu,
-  Newspaper,
   Package,
   Plus,
-  Settings,
-  ShieldCheck,
   ShoppingBag,
   Store,
-  Trophy,
   Truck,
   Users,
   X,
 } from 'lucide-react';
 import type { User } from '@/lib/types';
+import { api } from '@/lib/client';
 
 const groups = [
   {
@@ -43,27 +39,8 @@ const groups = [
     ],
   },
   {
-    label: 'Comunidad y contenido',
-    items: [
-      { href: '/admin/torneos', label: 'Torneos', icon: ClipboardList },
-      { href: '/admin/liga', label: 'Liga SERGOD STORE', icon: Trophy },
-      { href: '/admin/transmisiones', label: 'Transmisiones', icon: ExternalLink },
-      { href: '/admin/noticias', label: 'Noticias', icon: Newspaper },
-      {
-        href: '/admin/noticias?herramienta=editions',
-        label: 'Biblioteca de cartas',
-        icon: BookOpen,
-      },
-      { href: '/admin/noticias?herramienta=banlist', label: 'Banlists', icon: ShieldCheck },
-      { href: '/admin/publicaciones', label: 'Publicaciones', icon: Newspaper },
-    ],
-  },
-  {
     label: 'Configuración',
-    items: [
-      { href: '/admin/integraciones', label: 'Integraciones', icon: Settings },
-      { href: '/admin/local', label: 'Datos del local', icon: Store },
-    ],
+    items: [{ href: '/admin/local', label: 'Datos del local', icon: Store }],
   },
 ];
 const home = { href: '/admin', label: 'Resumen', icon: LayoutDashboard };
@@ -81,8 +58,18 @@ export function AdminShell({
   children: ReactNode;
   working?: boolean;
 }) {
-  const query = useSearchParams();
-  const tool = query.get('herramienta');
+  const [owner, setOwner] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api<{ owner: boolean }>('/admin/agenda/access')
+      .then((v) => {
+        if (active) setOwner(v.owner);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user.id]);
   const [open, setOpen] = useState(false);
   const [mobile, setMobile] = useState(false);
   const sidebar = useRef<HTMLElement>(null);
@@ -90,20 +77,15 @@ export function AdminShell({
   const workspace = useRef<HTMLDivElement>(null);
   const previousPath = useRef(pathname);
   const wasOpen = useRef(false);
-  const active = (href: string) => {
-    const [path, search] = href.split('?');
-    if (path === '/admin/noticias') {
-      const requested = new URLSearchParams(search).get('herramienta');
-      return (
-        pathname === path &&
-        (requested ? tool === requested : !['editions', 'banlist'].includes(tool || ''))
-      );
-    }
-    return pathname === path || (path !== '/admin' && pathname.startsWith(path + '/'));
-  };
+  const active = (href: string) =>
+    pathname === href || (href !== '/admin' && pathname.startsWith(href + '/'));
   const current =
     groups.flatMap((group) => group.items).find((item) => active(item.href))?.label ||
-    (pathname === '/admin/correos' ? 'Correos de prueba' : 'Resumen');
+    (pathname === '/admin/agenda'
+      ? 'Mi agenda'
+      : pathname === '/admin/correos'
+        ? 'Correos de prueba'
+        : 'Resumen');
   const detail =
     pathname === '/admin/articulos/nuevo'
       ? 'Nuevo artículo'
@@ -119,7 +101,7 @@ export function AdminShell({
         ?.querySelector<HTMLElement>('nav [aria-current="page"]')
         ?.scrollIntoView({ block: 'nearest' });
     }
-  }, [pathname, tool, mobile, open]);
+  }, [pathname, mobile, open]);
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 900px)');
@@ -258,6 +240,12 @@ export function AdminShell({
         </Link>
         <nav aria-label="Administración">
           {item(home)}
+          {owner && (
+            <div className="admin-nav-group">
+              <p>Privado</p>
+              {item({ href: '/admin/agenda', label: 'Mi agenda', icon: CalendarDays })}
+            </div>
+          )}
           {groups.map((group) => (
             <div className="admin-nav-group" key={group.label}>
               <p>{group.label}</p>

@@ -6,19 +6,20 @@ import { preorderFamily } from '@/lib/preorders';
 import type { Product } from '@/lib/types';
 import { ProductImage, availability, familyName } from '../shared';
 import styles from './ProductCard.module.css';
-import { EditionLink } from './EditionLink';
 export function ProductCard({
   product: p,
   variants = [p],
   add,
   quickView,
   catalogStyle = false,
+  compactPreorder = false,
 }: {
   product: Product;
   variants?: Product[];
   add: (p: Product, n?: number) => void;
   quickView?: (p: Product) => void;
   catalogStyle?: boolean;
+  compactPreorder?: boolean;
 }) {
   const options = variants.length > 1;
   const closed = variants.every((variant) => availability(variant)) ? availability(p) : '';
@@ -97,7 +98,29 @@ export function ProductCard({
             {variants.length} {variants.length === 1 ? 'opción' : 'opciones'}
           </small>
         )}
-        {reservation && (
+        {reservation && compactPreorder && (
+          <div className={styles.compactReservation}>
+            <span className={styles.reservationState} data-state={reservation.state || 'mixed'}>
+              Preventa · {reservation.label}
+            </span>
+            {p.release_date ? (
+              <span>
+                Lanzamiento:{' '}
+                <time dateTime={p.release_date}>
+                  {new Intl.DateTimeFormat('es-CL', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    timeZone: 'UTC',
+                  }).format(new Date(p.release_date))}
+                </time>
+              </span>
+            ) : (
+              <span>Lanzamiento por confirmar</span>
+            )}
+          </div>
+        )}
+        {reservation && !compactPreorder && (
           <div className={styles.reservation}>
             <span className={styles.reservationState} data-state={reservation.state || 'mixed'}>
               {reservation.label}
@@ -153,7 +176,6 @@ export function ProductCard({
             </p>
           </div>
         )}
-        {catalogStyle && <EditionLink product={p} />}
         <div className={catalogStyle ? styles.actions : undefined}>
           <div className={`store-product-bottom ${catalogStyle ? styles.bottom : ''}`}>
             {!reservation && !shop && (
@@ -163,7 +185,7 @@ export function ProductCard({
             )}
             {reservation ? (
               <Link href={`/producto/${p.slug}`} className={`store-text-link ${styles.purchase}`}>
-                {options ? 'Elegir reserva' : 'Ver preventa'}{' '}
+                {options ? 'Elegir reserva' : compactPreorder ? 'Ver ficha' : 'Ver preventa'}{' '}
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             ) : options ? (

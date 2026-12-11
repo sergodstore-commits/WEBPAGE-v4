@@ -6,7 +6,8 @@ const dist = process.env.NEXT_DIST_DIR || '.next';
 const routes = [
   'server/app/[[...slug]]/page.js',
   'server/app/api/[...path]/route.js',
-  'server/app/api/cron/content/route.js',
+  'server/app/admin/agenda/page.js',
+  'server/app/api/admin/agenda/[...action]/route.js',
 ];
 for (const route of routes) {
   const entry = path.resolve(dist, route);

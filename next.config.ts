@@ -13,13 +13,38 @@ const privateFiles = [
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   serverExternalPackages: ['@electric-sql/pglite', 'pg', 'sharp'],
-  outputFileTracingIncludes: { '/api/**/*': ['./db/migrations/**/*'] },
+  outputFileTracingIncludes: {
+    '/api/**/*': ['./db/migrations/**/*'],
+    '/admin/agenda': ['./db/migrations/**/*'],
+  },
   outputFileTracingExcludes: {
     '/*': privateFiles,
     '/api/**/*': privateFiles,
   },
   async headers() {
     return [
+      {
+        source: '/admin/agenda/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
+      {
+        source: '/api/admin/agenda/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      {
+        source: '/agenda-sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/admin/agenda' },
+        ],
+      },
       {
         source: '/(.*)',
         headers: [

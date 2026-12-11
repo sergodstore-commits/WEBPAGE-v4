@@ -14,7 +14,7 @@ test('Admin: tareas agrupadas, ubicación y pantallas de trabajo adaptables', as
   test.setTimeout(180_000);
   await login(page);
   const navigation = page.getByRole('navigation', { name: 'Administración', exact: true });
-  for (const label of ['Catálogo', 'Ventas', 'Comunidad y contenido', 'Configuración']) {
+  for (const label of ['Catálogo', 'Ventas', 'Configuración']) {
     await expect(navigation.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(navigation.getByRole('link', { name: 'Resumen' })).toHaveAttribute(
@@ -28,14 +28,10 @@ test('Admin: tareas agrupadas, ubicación y pantallas de trabajo adaptables', as
       '/admin/articulos/nuevo',
       '/admin/articulos',
       '/admin/preventas',
-      '/admin/torneos',
-      '/admin/integraciones',
-      '/admin/liga',
-      '/admin/noticias',
-      '/admin/noticias?herramienta=editions',
-      '/admin/noticias?herramienta=banlist',
-      '/admin/transmisiones',
-      '/admin/transmisiones?vista=archivo',
+      '/admin/pedidos',
+      '/admin/pos',
+      '/admin/clientes',
+      '/admin/local',
     ]) {
       await page.goto(path);
       await expect(page.locator('main h1')).toBeVisible();

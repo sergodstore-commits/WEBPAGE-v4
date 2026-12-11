@@ -3,58 +3,7 @@ import { getDb, type Db } from './db';
 import { fail, integer, slugify, uuid } from './core';
 import type { Settings, Product } from '../types';
 import { moveReleasedPreorders } from './preorder-release';
-import { communityEditions } from './edition-imports';
-import { mylPresentationForProduct } from '../myl-library';
 import { catalogReleaseDay, compareCatalogLaunch } from '../catalog-order';
-import {
-  editionCatalogKeys,
-  productEdition,
-  editionArticlePath,
-  type EditionProduct,
-  type EditionProducts,
-} from '../edition-connections';
-
-async function withEditionGuides(products: Product[]) {
-  const editions = await communityEditions();
-  return products.map((product) => {
-    const edition = productEdition(product, editions);
-    return edition
-      ? {
-          ...product,
-          edition_guide: {
-            name: edition.name,
-            url: editionArticlePath(edition.code),
-            code: edition.code,
-            presentation: mylPresentationForProduct(product),
-          },
-        }
-      : product;
-  });
-}
-export async function editionProducts(code: string): Promise<EditionProducts> {
-  if (!/^[a-z0-9-]{2,20}$/.test(code)) fail(404, 'Esta edición no está disponible.');
-  const edition = (await communityEditions()).find((item) => item.code === code);
-  if (!edition) fail(404, 'Esta edición no está disponible.');
-  await moveReleasedPreorders();
-  const keys = editionCatalogKeys(edition);
-  const { rows } = await (
-    await getDb()
-  ).query<EditionProduct>(
-    `SELECT id,slug,name,price,discount_percent,images,options,kind,
-      stock-reserved AS available,opens_at,closes_at,release_date::text AS release_date
-     FROM products WHERE status='published' AND deleted_at IS NULL
-      AND (catalog_group=ANY($1::text[]) OR lower(btrim(catalog_name))=ANY($2::text[]))
-     ORDER BY release_date DESC NULLS LAST,name,sku`,
-    [keys.groups, keys.names],
-  );
-  return {
-    edition: { code: edition.code, name: edition.name },
-    products: rows.map((p) => ({
-      ...p,
-      release_date: catalogReleaseDay(p.release_date) || null,
-    })),
-  };
-}
 const nullableDate = z
   .union([z.iso.datetime({ offset: true }), z.literal(''), z.null()])
   .optional()
@@ -135,14 +84,15 @@ const productSchema = z.object({
   delivery_terms: z.string().max(3000).default(''),
 });
 export async function getSettings(): Promise<Settings> {
-  // Exclude catalogs and import drafts in PostgreSQL, before transferring settings.
+  // Only commerce settings are public; retained legacy imports never leave PostgreSQL.
   return (
     await (
       await getDb()
-    ).query(`SELECT data - ARRAY[
-    'web_news','web_news_discovery','ygorganization_news_discovery','web_news_media_cache','ygo_banlist','ygo_banlist_draft',
-    'myl_banlists','myl_banlist_draft','myl_news_discovery','myl_library'
-  ]::text[] AS data FROM settings WHERE id=1`)
+    ).query(`SELECT jsonb_build_object(
+      'name',data->'name','description',data->'description','address',data->'address',
+      'hours',data->'hours','pickup_instructions',data->'pickup_instructions',
+      'phone',data->'phone','email',data->'email','reservation_minutes',data->'reservation_minutes',
+      'carriers',data->'carriers') AS data FROM settings WHERE id=1`)
   ).rows[0].data;
 }
 export async function saveSettings(input: unknown) {
@@ -240,10 +190,8 @@ export async function getProducts(
   }));
   return admin
     ? products
-    : withEditionGuides(
-        products.sort((a, b) =>
-          compareCatalogLaunch(a, b, query.get('kind') === 'preorder' ? 'asc' : 'desc'),
-        ),
+    : products.sort((a, b) =>
+        compareCatalogLaunch(a, b, query.get('kind') === 'preorder' ? 'asc' : 'desc'),
       );
 }
 export async function getProduct(slug: string, admin = false): Promise<Product> {
@@ -254,7 +202,7 @@ export async function getProduct(slug: string, admin = false): Promise<Product> 
   const p = (await (await getDb()).query<Product>(sql, [slug])).rows[0];
   if (!p) fail(404, 'Este artículo no está disponible.');
   p.release_date = catalogReleaseDay(p.release_date) || null;
-  return admin ? p : (await withEditionGuides([p]))[0];
+  return p;
 }
 export async function saveProduct(user: any, input: unknown, id?: string): Promise<Product> {
   const d = productSchema.parse(input);

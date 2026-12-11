@@ -20,7 +20,7 @@ test('Base interior: lectura, campos, selección y marcos uniformes en escritori
     stock: 4,
     reserved: 0,
     available: 4,
-    images: ['/art/hero/yugioh-front.webp'],
+    images: ['/brand/sergod-logo.webp'],
     catalog_group: '',
     catalog_name: '',
     brand: 'Konami',
@@ -81,66 +81,20 @@ test('Base interior: lectura, campos, selección y marcos uniformes en escritori
       });
     if (url.pathname === '/api/products')
       return route.fulfill({
-        json: url.searchParams.get('kind') === 'preorder' ? [preorder] : [product],
+        json: [product, preorder],
       });
     if (url.pathname === '/api/products/foundation-product')
       return route.fulfill({ json: product });
     if (url.pathname === '/api/products/family/foundation-product')
       return route.fulfill({ json: [product] });
-    if (url.pathname === '/api/rankings')
-      return route.fulfill({
-        json: {
-          board: url.searchParams.get('board'),
-          rows: [],
-          tournaments: [],
-          updated_at: null,
-          academy: { ra_min: 150, obelisk_min: 300 },
-        },
-      });
-    if (url.pathname === '/api/tournaments')
-      return route.fulfill({
-        json: {
-          live: null,
-          videos: [],
-          has_more: false,
-          channel_url: 'https://www.youtube.com/@sergodstore',
-        },
-      });
-    if (url.pathname === '/api/news')
-      return route.fulfill({
-        json: [
-          {
-            id: 'foundation-news',
-            title: 'Encuentro de la comunidad',
-            caption: 'Una tarde de cartas y duelos en Copiapó.',
-            recorded_at: now,
-            assets: [{ type: 'image', url: '/art/hero/mitos-front.webp', poster: '' }],
-            permalink: '',
-            username: '',
-            source: 'manual',
-            tournament_id: null,
-            league_tournament_id: null,
-            ranking_board: null,
-          },
-        ],
-      });
-    if (url.pathname === '/api/posts' || url.pathname === '/api/orders')
-      return route.fulfill({ json: [] });
+    if (url.pathname === '/api/orders') return route.fulfill({ json: [] });
     return route.fulfill({ status: 404, json: { error: 'Fuera de este recorrido visual' } });
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 });
     signedIn = false;
-    for (const path of [
-      '/tienda',
-      '/preventas',
-      '/comunidad?ranking=yugioh',
-      '/noticias',
-      '/torneos',
-      '/cuenta',
-      '/producto/foundation-product',
-    ]) {
+    for (const path of ['/tienda', '/preventas', '/cuenta', '/producto/foundation-product']) {
       await page.goto(path);
       await expect(page.locator('.store-main h1')).toBeVisible();
       await expect(page.getByText('Cargando información…', { exact: true })).toHaveCount(0);

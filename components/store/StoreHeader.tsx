@@ -6,13 +6,7 @@ import { ArrowUpRight, Menu, ShoppingBag, UserRound, X } from 'lucide-react';
 import type { Settings, User } from '@/lib/types';
 import styles from './BrandShell.module.css';
 
-const sections = [
-  { href: '/tienda', label: 'Tienda' },
-  { href: '/preventas', label: 'Preventas' },
-  { href: '/comunidad', label: 'Comunidad' },
-  { href: '/noticias', label: 'Noticias' },
-  { href: '/torneos', label: 'Torneos' },
-];
+const sections = [{ href: '/', label: 'Catálogo' }];
 
 export function StoreHeader({
   pathname,
@@ -67,7 +61,10 @@ export function StoreHeader({
     };
   }, [menuOpen]);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) =>
+    href === '/'
+      ? pathname === '/' || pathname === '/tienda'
+      : pathname === href || pathname.startsWith(`${href}/`);
   const closeMenu = () => {
     setMenuOpen(false);
     toggleRef.current?.focus({ preventScroll: true });

@@ -27,7 +27,7 @@ function article(id: string, change: Partial<Product> = {}): Product {
     available: 5,
     kind: 'preorder',
     status: 'published',
-    images: ['/art/hero/yugioh-front.webp'],
+    images: ['/brand/sergod-logo.webp'],
     opens_at: new Date(now - day).toISOString(),
     closes_at: new Date(now + day).toISOString(),
     max_per_customer: 2,

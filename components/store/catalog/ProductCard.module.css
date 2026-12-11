@@ -646,3 +646,21 @@
     transition: none;
   }
 }
+
+.compactReservation {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--sg-muted);
+}
+.compactReservation .reservationState {
+  width: fit-content;
+  max-width: 100%;
+  font-size: 11px;
+}
+.compactReservation time {
+  color: var(--sg-ink);
+  white-space: nowrap;
+}

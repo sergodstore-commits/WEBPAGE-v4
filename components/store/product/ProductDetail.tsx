@@ -19,7 +19,6 @@ import type { Product } from '@/lib/types';
 import type { AddToCart } from '../shared';
 import { useRemote, availability, familyName, Loading, RemoteError, ProductImage } from '../shared';
 import styles from './ProductDetail.module.css';
-import { EditionLink } from '../catalog/EditionLink';
 function VariantOptions({
   product,
   variants,
@@ -213,7 +212,7 @@ export function ProductDetail({
         <nav className={`store-breadcrumb ${styles.breadcrumb}`} aria-label="Ruta">
           <Link href="/">Inicio</Link>
           <span>/</span>
-          <Link href={p.kind === 'preorder' ? '/preventas' : '/tienda'}>
+          <Link href={p.kind === 'preorder' ? '/?tipo=preventa' : '/tienda'}>
             {p.kind === 'preorder' ? 'Preventas' : 'Tienda'}
           </Link>
           <span>/</span>
@@ -344,7 +343,6 @@ export function ProductDetail({
               </p>
             </div>
           )}
-          <EditionLink product={p} detail />
           <div className={`store-purchase-row ${styles.purchase}`}>
             <div className={`store-quantity ${styles.quantity}`}>
               <button
@@ -410,7 +408,7 @@ export function ProductDetail({
           </div>
           {!quick && (
             <Link
-              href={p.kind === 'preorder' ? '/preventas' : '/tienda'}
+              href={p.kind === 'preorder' ? '/?tipo=preventa' : '/tienda'}
               className={`store-text-link ${styles.backLink}`}
             >
               <ArrowLeft size={16} />
