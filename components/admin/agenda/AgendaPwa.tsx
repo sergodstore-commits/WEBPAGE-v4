@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Bell, Download } from 'lucide-react';
 import { api } from '@/lib/client';
+import androidRelease from '@/public/downloads/sergod-agenda.json';
 import styles from './Agenda.module.css';
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -10,6 +11,7 @@ type InstallEvent = Event & {
 export function AgendaPwa() {
   const [install, setInstall] = useState<InstallEvent | null>(null),
     [standalone, setStandalone] = useState(false),
+    [androidApp, setAndroidApp] = useState(false),
     [supported, setSupported] = useState(false),
     [subscribed, setSubscribed] = useState(false),
     [config, setConfig] = useState<{ configured: boolean; publicKey: string } | null>(null),
@@ -17,6 +19,10 @@ export function AgendaPwa() {
     [busy, setBusy] = useState(false);
   useEffect(() => {
     setStandalone(window.matchMedia('(display-mode: standalone)').matches);
+    setAndroidApp(
+      document.referrer.startsWith('android-app://cl.sergodstore.agenda') ||
+        new URLSearchParams(window.location.search).get('app') === 'android',
+    );
     setSupported(
       'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
     );
@@ -31,7 +37,9 @@ export function AgendaPwa() {
         .then(async (registration) => {
           setSubscribed(Boolean(await registration.pushManager?.getSubscription()));
         })
-        .catch(() => setMessage('El navegador no pudo preparar la app instalable.'));
+        .catch(() =>
+          setMessage('No se pudieron preparar los recordatorios. Recarga e inténtalo otra vez.'),
+        );
     api<{ configured: boolean; publicKey: string }>('/admin/agenda/notifications')
       .then(setConfig)
       .catch(() => {});
@@ -56,7 +64,9 @@ export function AgendaPwa() {
         return;
       }
       if ((await Notification.requestPermission()) !== 'granted')
-        throw Error('No se activaron los avisos. Puedes cambiar el permiso desde tu navegador.');
+        throw Error(
+          'No se activaron los avisos. Revisa el permiso en los ajustes de la app o del navegador.',
+        );
       const bytes = Uint8Array.from(
         atob(config!.publicKey.replaceAll('-', '+').replaceAll('_', '/')),
         (c) => c.charCodeAt(0),
@@ -86,27 +96,54 @@ export function AgendaPwa() {
     <details className={styles.appOptions}>
       <summary>App y recordatorios</summary>
       <div className={styles.optionBody}>
-        {!standalone &&
-          (install ? (
-            <button
-              type="button"
-              className="admin-button secondary"
-              onClick={async () => {
-                await install.prompt();
-                await install.userChoice;
-                setInstall(null);
-              }}
-            >
-              <Download size={16} />
-              Instalar agenda
-            </button>
-          ) : (
+        {!androidApp && (
+          <div className={styles.androidDownload}>
+            <strong>Tu agenda en Android</strong>
             <p>
-              En el menú del navegador elige «Instalar aplicación» o «Añadir a pantalla de inicio».
-              En iPhone usa Compartir → Añadir a inicio.
+              Una app con tus mismas tareas, reservas y cuentas. Los cambios se comparten con la
+              web.
             </p>
-          ))}
-        {standalone && <p>Estás usando la agenda como aplicación.</p>}
+            <a href={androidRelease.path} download className="admin-button">
+              <Download size={16} /> Descargar APK para Android
+            </a>
+            <small>
+              Versión {androidRelease.version} ·{' '}
+              {(androidRelease.bytes / 1024 / 1024).toLocaleString('es-CL', {
+                maximumFractionDigits: 1,
+              })}{' '}
+              MB · Android 8 o posterior
+            </small>
+            <p>
+              Abre el archivo descargado e instálalo. Necesita Chrome actualizado y conexión a
+              internet.
+            </p>
+          </div>
+        )}
+        {!standalone && !androidApp && (
+          <details className={styles.browserInstall}>
+            <summary>Instalar en otro dispositivo</summary>
+            {install ? (
+              <button
+                type="button"
+                className="admin-button secondary"
+                onClick={async () => {
+                  await install.prompt();
+                  await install.userChoice;
+                  setInstall(null);
+                }}
+              >
+                <Download size={16} />
+                Instalar desde el navegador
+              </button>
+            ) : (
+              <p>
+                En el menú del navegador elige «Instalar aplicación» o «Añadir a pantalla de
+                inicio». En iPhone usa Compartir → Añadir a inicio.
+              </p>
+            )}
+          </details>
+        )}
+        {(standalone || androidApp) && <p>Estás usando la agenda como aplicación.</p>}
         {supported && config?.configured ? (
           <button
             type="button"

@@ -24,6 +24,18 @@ const config: NextConfig = {
   async headers() {
     return [
       {
+        source: '/downloads/sergod-agenda-1.0.0.apk',
+        headers: [
+          { key: 'Content-Type', value: 'application/vnd.android.package-archive' },
+          { key: 'Content-Disposition', value: 'attachment; filename="sergod-agenda-1.0.0.apk"' },
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/.well-known/assetlinks.json',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=300' }],
+      },
+      {
         source: '/admin/agenda/:path*',
         headers: [
           { key: 'Cache-Control', value: 'private, no-store, max-age=0' },

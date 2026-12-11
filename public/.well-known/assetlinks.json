@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "cl.sergodstore.agenda",
+      "sha256_cert_fingerprints": [
+        "E3:49:2D:AD:F2:B8:66:43:8F:15:C4:F9:8A:0D:79:3A:84:2D:4D:6D:51:C6:D2:05:A6:85:26:C7:AC:E8:92:77"
+      ]
+    }
+  }
+]
