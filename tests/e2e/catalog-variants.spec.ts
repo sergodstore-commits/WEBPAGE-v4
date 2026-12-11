@@ -15,6 +15,7 @@ test('Familias: filtros, vista rápida, variantes, stock independiente y edició
   const group = `e2e-opciones-${identifier}`;
   const brand = `Marca E2E ${identifier}`;
   const created: Product[] = [];
+  let otherBrand: Product | null = null;
   const visitor = await browser.newContext({ baseURL: origin });
   const customer = await visitor.newPage();
   customer.setDefaultTimeout(15_000);
@@ -77,6 +78,34 @@ test('Familias: filtros, vista rápida, variantes, stock independiente y edició
       });
       expect(published.ok()).toBeTruthy();
     }
+
+    // A clean CI catalog otherwise has just one brand, which the UI correctly
+    // omits as a redundant filter. Create the alternative explicitly.
+    const control = await page.request.post('/api/admin/products', {
+      headers: { Origin: origin },
+      data: {
+        name: 'Control de marca ' + identifier,
+        sku: group + '-other-brand',
+        description: 'Control aislado para verificar el filtro entre marcas.',
+        category: 'Accesorios E2E',
+        brand: 'Otra marca ' + identifier,
+        price: 2000,
+        stock: 0,
+        kind: 'store',
+        status: 'draft',
+        images: created[0].images,
+      },
+    });
+    expect(control.ok()).toBeTruthy();
+    otherBrand = (await control.json()) as Product;
+    const controlPublished = await page.request.post(
+      '/api/admin/products/' + otherBrand.id + '/publish',
+      {
+        headers: { Origin: origin },
+        data: {},
+      },
+    );
+    expect(controlPublished.ok()).toBeTruthy();
 
     await customer.goto('/tienda');
     await customer.getByLabel('Buscar artículos', { exact: true }).fill(name);
@@ -197,7 +226,7 @@ test('Familias: filtros, vista rápida, variantes, stock independiente y edició
   } finally {
     try {
       await visitor.close();
-      for (const product of created)
+      for (const product of [...created, ...(otherBrand ? [otherBrand] : [])])
         await page.request.delete(`/api/admin/products/${product.id}`, {
           headers: { Origin: origin },
           timeout: 10_000,
