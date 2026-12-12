@@ -73,6 +73,7 @@ export function AgendaForm({
   busy,
   children,
   submit = 'Guardar',
+  submitDisabled = false,
 }: {
   revision: number;
   save: (f: FormData, expectedRevision: number) => Promise<boolean>;
@@ -80,6 +81,7 @@ export function AgendaForm({
   busy: boolean;
   children: ReactNode;
   submit?: string;
+  submitDisabled?: boolean;
 }) {
   const feedback = useContext(AgendaFeedback),
     latestRevision = useContext(AgendaRevision),
@@ -88,7 +90,7 @@ export function AgendaForm({
     [working, setWorking] = useState(false);
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (working || busy) return;
+    if (working || busy || submitDisabled) return;
     const f = new FormData(e.currentTarget);
     setWorking(true);
     setError('');
@@ -120,7 +122,7 @@ export function AgendaForm({
           <button type="button" className="admin-button secondary" onClick={close}>
             Cancelar
           </button>
-          <button className="admin-button" type="submit">
+          <button className="admin-button" type="submit" disabled={submitDisabled}>
             {working ? 'Guardando…' : submit}
           </button>
         </div>

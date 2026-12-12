@@ -153,6 +153,24 @@ export async function mutateAgenda(user: User, input: unknown) {
     }
     await syncReminders(tx, user.id, current.data, result.data);
     await recordAgendaTaskChanges(tx, user.id, current.data, result.data, agendaToday());
+    if (result.journal) {
+      const j = result.journal;
+      await tx.query(
+        `INSERT INTO agenda_journal_entries(id,owner_id,task_id,task_title,scheduled_at,occurred_at,ended_at,body,created_at)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [
+          j.id,
+          user.id,
+          j.task_id,
+          j.task_title,
+          j.scheduled_at,
+          j.occurred_at,
+          j.ended_at,
+          j.body,
+          j.created_at,
+        ],
+      );
+    }
     if (result.note)
       await appendAgendaNote(
         tx,

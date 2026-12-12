@@ -22,6 +22,7 @@ import {
   testAgendaPush,
 } from '@/lib/server/agenda-notifications';
 import { agendaTaskNotes, agendaNotesExport } from '@/lib/server/agenda-notes';
+import { agendaJournal } from '@/lib/server/agenda-journal';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -45,6 +46,10 @@ async function handle(request: Request, context: { params: Promise<{ action: str
       await rateLimit('agenda:' + user.id, 90, 1);
     }
     if (route === 'state' && request.method === 'GET') return json(await agendaState(user));
+    if (route === 'journal' && request.method === 'GET') {
+      const params = new URL(request.url).searchParams;
+      return json(await agendaJournal(user, params.get('month') || 'all', params.get('cursor')));
+    }
     if (route === 'task-notes' && request.method === 'GET')
       return json(
         await agendaTaskNotes(user, new URL(request.url).searchParams.get('task_id') || ''),

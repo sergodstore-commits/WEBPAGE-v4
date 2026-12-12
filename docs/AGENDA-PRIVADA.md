@@ -116,3 +116,13 @@ La migración 023 añade notas privadas al registro de cada tarea y fecha. «Ins
 Las tareas admiten hora de inicio y aviso de 0, 5, 10, 15, 30 o 60 minutos; sin hora pueden guardarse sin aviso. Las rutinas avanzan su próximo aviso desde el cron existente, aunque la app esté cerrada. Se cancelan avisos retirados y vencidos, se conservan los destinatarios ya entregados y las notas no reactivan avisos enviados. El cálculo usa America/Santiago y contempla el cambio de horario y avisos que cruzan medianoche. No requiere otro programador ni otro APK.
 
 En «App y recordatorios» hay una prueba para el dispositivo inscrito. El envío aceptado por el proveedor no certifica recepción física: el propietario debe conceder el permiso y comprobarlo en su Redmi Note 13. Los avisos siguen siendo genéricos en la pantalla bloqueada. Los horarios propuestos son editables y los trayectos no se han cronometrado.
+
+## Dictado y bitácora flexible (12 de diciembre de 2026)
+
+«Registrar mi día» permite contar lo ocurrido sin elegir una tarea ni seguir el horario previsto. El texto se puede dictar en español, corregir y guardar; el micrófono también está disponible en las notas de cada tarea. El usuario inicia y termina el dictado; cerrar el diálogo o salir de la pantalla lo detiene. No se guarda mientras está escuchando ni se suben archivos de audio a SERGOD. Si falla el servicio, se conserva el texto recibido y queda disponible escribir o usar el micrófono del teclado de Android.
+
+El reconocimiento utiliza la función del navegador, con permiso de micrófono limitado a la agenda. Puede procesar el audio mediante el servicio del navegador y necesitar conexión; no se promete reconocimiento local ni compatibilidad universal. Referencia: [SpeechRecognition en MDN](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition). La recepción real de voz en el Redmi requiere la prueba del propietario; las pruebas automáticas simulan el reconocimiento.
+
+La migración 024 crea una bitácora privada con texto y horas reales opcionales de inicio y fin; se puede indicar solo el fin o ninguna hora. Se distingue cuándo ocurrió algo de cuándo se guardó la nota, sin inventar horarios. Si se asocia una tarea, queda una copia de su título y programación al registrar. Estos registros no completan tareas, suman ejercicio ni modifican la rutina automáticamente. La revisión del mes permite proponer ajustes posteriormente.
+
+Los relatos sobreviven a retirar la tarea, aparecen en la bitácora por mes y se incluyen en las descargas de notas e informes existentes. Las lecturas se realizan al abrir el historial, en páginas pequeñas, sin incluir los relatos completos en las consultas periódicas. No requiere otra API de pago, otro programador ni reinstalar el APK.

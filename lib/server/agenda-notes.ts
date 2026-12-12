@@ -10,6 +10,7 @@ import type { User } from '../types';
 import { getDb, type Db } from './db';
 import { fail } from './core';
 import { assertAgendaOwner, lockAgenda, agendaMonthlyReport } from './agenda';
+import { exportAgendaJournal } from './agenda-journal';
 
 export async function appendAgendaNote(
   tx: Db,
@@ -131,6 +132,7 @@ export async function agendaNotesExport(user: User, rawMonth: string, withReport
       cursorId = last.task_id;
     }
     if (!found) yield 'Todavía no hay notas guardadas para este período.\n';
+    yield* exportAgendaJournal(user, month);
   }
   const iterator = chunks(),
     encoder = new TextEncoder();

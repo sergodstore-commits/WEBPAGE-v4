@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { fail, uuid } from './core';
+import type { AgendaJournalEntry } from '../agenda-journal';
 import {
   agendaAddDays,
   agendaFree,
@@ -89,6 +90,15 @@ const payment = z
   .strict();
 const id = z.object({ id: z.uuid() }).strict();
 export const agendaCommandSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('journal.add'),
+      text: z.string().trim().min(1).max(2000),
+      task_id: z.uuid().nullable().optional(),
+      occurred_at: z.iso.datetime({ offset: true }).nullable().optional(),
+      ended_at: z.iso.datetime({ offset: true }).nullable().optional(),
+    })
+    .strict(),
   z.object({ type: z.literal('task.save'), value: task }).strict(),
   z
     .object({
@@ -172,7 +182,40 @@ export function applyAgendaCommand(
     data = structuredClone(input);
   let money: null | { kind: string; amount: number; note: string } = null;
   let note: null | { task_id: string; day: string; text: string } = null;
+  let journal: AgendaJournalEntry | null = null;
   switch (command.type) {
+    case 'journal.add': {
+      const task = command.task_id ? find(data.tasks, command.task_id) : null;
+      const start = command.occurred_at || null,
+        end = command.ended_at || null;
+      if (end && start && Date.parse(end) < Date.parse(start))
+        fail(400, 'El fin real debe ser posterior al inicio real.');
+      for (const instant of [start, end])
+        if (
+          instant &&
+          (Date.parse(instant) > Date.parse(now) + 300000 ||
+            Date.parse(instant) < Date.parse('1900-01-01T00:00:00Z'))
+        )
+          fail(400, 'Revisa la fecha real: registra lo que ya ocurrió.');
+      let planned: string | null = null;
+      if (task?.due_on && task.start_time)
+        try {
+          planned = agendaInstant(`${task.due_on}T${task.start_time}`);
+        } catch {
+          /* A DST gap does not prevent a journal entry. */
+        }
+      journal = {
+        id: uuid(),
+        task_id: task?.id || null,
+        task_title: task?.title || null,
+        scheduled_at: planned,
+        occurred_at: start,
+        ended_at: end,
+        body: command.text,
+        created_at: now,
+      };
+      break;
+    }
     case 'task.save': {
       const old = command.value.id ? find(data.tasks, command.value.id) : null;
       const days = command.value.repeat_days ?? old?.repeat_days ?? [];
@@ -400,5 +443,5 @@ export function applyAgendaCommand(
   for (const p of data.payments)
     if (p.allocated < 0 || p.allocated > p.amount || (p.paid_at && p.allocated !== 0))
       fail(409, 'El reparto de fondos no es válido.');
-  return { data, money, note };
+  return { data, money, note, journal };
 }

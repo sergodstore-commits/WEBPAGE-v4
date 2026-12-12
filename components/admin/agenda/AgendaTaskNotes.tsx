@@ -4,6 +4,7 @@ import { api } from '@/lib/client';
 import type { AgendaTask } from '@/lib/agenda';
 import { AgendaForm, Field, Modal, text, type SendAgenda } from './AgendaForms';
 import s from './Agenda.module.css';
+import { AgendaVoiceText } from './AgendaVoiceText';
 export function AgendaTaskNotes({
   task,
   send,
@@ -16,7 +17,9 @@ export function AgendaTaskNotes({
   close: () => void;
 }) {
   const [notes, setNotes] = useState<{ day: string; note: string; revision: number } | null>(null),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [entry, setEntry] = useState(''),
+    [listening, setListening] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     api<{ day: string; note: string; revision: number }>(
@@ -40,6 +43,7 @@ export function AgendaTaskNotes({
           busy={busy}
           close={close}
           submit="Guardar nota"
+          submitDisabled={listening || entry.length > 2000}
           save={(form, revision) =>
             send(
               { type: 'task.note', id: task.id, day: notes.day, text: text(form, 'entry') },
@@ -67,15 +71,7 @@ export function AgendaTaskNotes({
               {notes.note}
             </div>
           )}
-          <Field label="Nueva nota">
-            <textarea
-              name="entry"
-              required
-              maxLength={2000}
-              rows={4}
-              placeholder="Qué hiciste, cómo te sentiste o qué necesitas mejorar…"
-            />
-          </Field>
+          <AgendaVoiceText value={entry} onChange={setEntry} onActiveChange={setListening} />
         </AgendaForm>
       )}
     </Modal>

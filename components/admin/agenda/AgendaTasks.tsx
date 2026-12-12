@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { ArrowRight, Check, Clock, Edit3, Plus, Trash2, NotebookPen } from 'lucide-react';
 import { AgendaTaskNotes } from './AgendaTaskNotes';
+import { AgendaJournal } from './AgendaJournal';
 import {
   agendaAddDays,
   agendaCategories,
@@ -169,6 +170,7 @@ export function AgendaTasks({
   }
   return (
     <>
+      <AgendaJournal data={data} send={send} busy={busy} />
       <div className={s.twoColumns}>
         <section className={s.section}>
           <div className={s.sectionTitle}>

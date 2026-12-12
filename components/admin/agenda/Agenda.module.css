@@ -73,6 +73,45 @@
   display: grid;
   gap: 20px;
 }
+.voiceToolbar {
+  display: grid;
+  gap: 8px;
+}
+.journalHeader {
+  flex-wrap: wrap;
+}
+.journalHeader > div {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.journalHeader button {
+  max-width: 100%;
+}
+.journalMonth {
+  display: grid;
+  gap: 6px;
+  max-width: 220px;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.journalMonth input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--agenda-line);
+  border-radius: 7px;
+  background: #10202d;
+  color: var(--agenda-ink);
+  color-scheme: dark;
+}
+.journalEntry {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--agenda-line);
+}
+.journalEntry p {
+  line-height: 1.6;
+  margin: 6px 0;
+}
 .twoColumns {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
@@ -540,6 +579,7 @@
 .form {
   padding: 22px 24px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 17px;
 }
 .fields {
@@ -549,6 +589,8 @@
 }
 .field {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 7px;
   font-size: 13px;
   font-weight: 600;
@@ -585,6 +627,7 @@
 }
 .formActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   justify-content: flex-end;
   margin-top: 7px;
