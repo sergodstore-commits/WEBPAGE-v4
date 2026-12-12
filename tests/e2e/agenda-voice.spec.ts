@@ -1,13 +1,20 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type BrowserContext } from '@playwright/test';
 import { agendaAddDays, agendaToday } from '../../lib/agenda';
+// All three journeys use the same owner's normal session, as the real app does.
+// Keep the production login allowance intact when running the complete suite.
+let ownerCookies: Awaited<ReturnType<BrowserContext['cookies']>> | null = null;
 async function open(page: Page) {
-  await page.goto('/admin');
-  await page
-    .getByLabel('Correo electrónico', { exact: true })
-    .fill('e2e-agenda-owner@example.test');
-  await page.getByLabel('Contraseña', { exact: true }).fill('E2e-Prueba-Sergod-2026!');
-  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Resumen', exact: true })).toBeVisible();
+  if (ownerCookies) await page.context().addCookies(ownerCookies);
+  else {
+    await page.goto('/admin');
+    await page
+      .getByLabel('Correo electrónico', { exact: true })
+      .fill('e2e-agenda-owner@example.test');
+    await page.getByLabel('Contraseña', { exact: true }).fill('E2e-Prueba-Sergod-2026!');
+    await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Resumen', exact: true })).toBeVisible();
+    ownerCookies = await page.context().cookies();
+  }
   await page.goto('/admin/agenda');
   await expect(page.getByRole('heading', { name: 'Mi agenda', exact: true })).toBeVisible();
 }
